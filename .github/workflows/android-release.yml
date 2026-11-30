@@ -94,7 +94,14 @@ jobs:
           cp app/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk \
              "little-log-${version}-universal.apk"
 
+          notes_file="docs/releases/${version}.md"
+          if [ -f "$notes_file" ]; then
+            notes=(--notes-file "$notes_file")
+          else
+            notes=(--generate-notes)
+          fi
+
           gh release create "$GITHUB_REF_NAME" \
             "little-log-${version}-universal.apk#Little Log ${version} (arm64 + armv7)" \
             --title "Little Log ${version}" \
-            --generate-notes
+            "${notes[@]}"
