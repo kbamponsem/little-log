@@ -25,6 +25,7 @@ import "./sheets/ll-add-baby-sheet";
 import "./sheets/ll-invite-sheet";
 import "./sheets/ll-join-sheet";
 import "./sheets/ll-theme-sheet";
+import "./sheets/ll-sync-log-sheet";
 
 const SCREEN_TAGS: Record<TabName, string> = {
   today: "ll-today",

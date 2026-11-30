@@ -1,4 +1,4 @@
-import type { Baby, Caregiver, Entry, JoinProgress, JoinRequest, MoodSchedule, Role, SyncStatus, Theme } from "./model";
+import type { Baby, Caregiver, Entry, JoinProgress, JoinRequest, MoodSchedule, Role, SyncLogEntry, SyncStatus, Theme } from "./model";
 import type { StorageAdapter } from "./storage";
 
 /**
@@ -97,6 +97,10 @@ export class Repository {
 
   forceSync(): Promise<SyncStatus> {
     return this.adapter.forceSync();
+  }
+
+  syncLog(): Promise<SyncLogEntry[]> {
+    return this.adapter.syncLog();
   }
 
   /* data */

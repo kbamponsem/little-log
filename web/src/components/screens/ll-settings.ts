@@ -67,9 +67,10 @@ export class LlSettings extends LLComponent {
           <p class="sync-line" data-slot="sync-status">Not synced yet.</p>
           <div class="chips">
             <button class="chip" type="button" data-action="sync">Sync now</button>
+            <button class="chip" type="button" data-action="sync-log">View log</button>
           </div>
           <div data-slot="peers"></div>
-          <p class="note">Sync runs when the app opens and after you log something. A peer is another phone sharing this log.</p>
+          <p class="note">Sync runs when the app opens, after you log something, and every 15 minutes in the background on Android when a network is available. A peer is another phone sharing this log.</p>
         </ll-card>
 
         <ll-card class="card" heading="Daily check-in">
@@ -151,6 +152,7 @@ export class LlSettings extends LLComponent {
       if (action === "invite") ui.openSheet({ name: "invite" });
       if (action === "join") ui.openSheet({ name: "join" });
       if (action === "sync") void this.forceSync();
+      if (action === "sync-log") ui.openSheet({ name: "sync-log" });
       if (action === "reveal-id") {
         this.idRevealed = !this.idRevealed;
         this.renderDevice();

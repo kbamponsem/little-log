@@ -15,6 +15,7 @@ const SHEET_TAGS: Record<SheetRequest["name"], string> = {
   invite: "ll-invite-sheet",
   join: "ll-join-sheet",
   theme: "ll-theme-sheet",
+  "sync-log": "ll-sync-log-sheet",
 };
 
 /** Sheets that take configuration from the request before they open. */

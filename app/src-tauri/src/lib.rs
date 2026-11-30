@@ -79,7 +79,11 @@ impl AppState {
                 {
                     Ok(service) => {
                         eprintln!("init: SyncService::start done {:?}", t.elapsed());
-                        Some(Arc::new(service))
+                        let service = Arc::new(service);
+                        // A scheduled round that wakes while the app is open
+                        // borrows this endpoint instead of binding a second one.
+                        sync::register(&service);
+                        Some(service)
                     }
                     Err(error) => {
                         eprintln!("sync: not started: {error}");
@@ -274,6 +278,7 @@ pub fn run() {
             commands::take_widget_action,
             commands::sync_now,
             commands::sync_status,
+            commands::sync_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Little Log");

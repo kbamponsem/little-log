@@ -13,7 +13,8 @@ export type SheetName =
   | "add-baby"
   | "theme"
   | "invite"
-  | "join";
+  | "join"
+  | "sync-log";
 
 /** History screen filter, including the photo gallery. */
 export type HistoryFilter = "all" | "feed" | "sleep" | "diaper" | "mood" | "photo";

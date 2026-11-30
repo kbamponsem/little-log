@@ -114,6 +114,28 @@ export interface SyncStatus {
   error: string | null;
 }
 
+/** What started a sync round. */
+export type SyncTrigger = "foreground" | "background" | "join";
+
+/** One peer inside a logged round. */
+export interface SyncLogPeer {
+  peer_id: string | null;
+  received: number;
+  sent: number;
+  error: string | null;
+}
+
+/** One completed sync round, as shown by Settings → View log. */
+export interface SyncLogEntry {
+  /** When the round finished, epoch millis. */
+  at: number;
+  trigger: SyncTrigger;
+  received: number;
+  sent: number;
+  peers: SyncLogPeer[];
+  error: string | null;
+}
+
 export interface Baby {
   id?: string;
   name: string;

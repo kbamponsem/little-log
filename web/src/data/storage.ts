@@ -7,6 +7,7 @@ import type {
   JoinRequest,
   MoodSchedule,
   Role,
+  SyncLogEntry,
   SyncStatus,
   Theme,
 } from "./model";
@@ -64,6 +65,8 @@ export interface StorageAdapter {
   syncStatus(): Promise<SyncStatus>;
   /** Start a sync round now; returns the state immediately after it starts. */
   forceSync(): Promise<SyncStatus>;
+  /** Recent sync rounds, newest first. */
+  syncLog(): Promise<SyncLogEntry[]>;
 
   csv(): Promise<string>;
   deleteAll(): Promise<void>;
@@ -185,6 +188,10 @@ export class TauriAdapter implements StorageAdapter {
 
   forceSync(): Promise<SyncStatus> {
     return this.call<SyncStatus>("sync_now");
+  }
+
+  syncLog(): Promise<SyncLogEntry[]> {
+    return this.call<SyncLogEntry[]>("sync_log");
   }
 
   /* data */

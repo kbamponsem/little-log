@@ -17,6 +17,7 @@
     "@tauri-apps/plugin-fs": "^2.7.1",
     "compressorjs": "^1.4.0",
     "jsqr": "^1.4.0",
+    "moment": "^2.31.0",
     "qrcode": "^1.5.4",
     "uuid": "^13.0.2"
   },

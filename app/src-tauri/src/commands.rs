@@ -13,7 +13,7 @@ use little_log_core::{csv, invite, photo, validate, CoreError, Repo};
 use serde::Serialize;
 use tauri::State;
 
-use crate::sync::SyncStatus;
+use crate::sync::{SyncLogEntry, SyncStatus};
 use crate::timer_notification;
 use crate::widget;
 use crate::AppState;
@@ -576,4 +576,10 @@ pub fn sync_status(state: State<'_, AppState>) -> CmdResult<SyncStatus> {
         Some(sync) => Ok(sync.snapshot()),
         None => Ok(SyncStatus::stopped(state.repo().peers().map_err(fail)?)),
     }
+}
+
+/// Recent sync rounds, newest first, for Settings → View log.
+#[tauri::command]
+pub fn sync_log(state: State<'_, AppState>) -> CmdResult<Vec<SyncLogEntry>> {
+    crate::sync::read_log(&state.widget_paths().database()).map_err(fail)
 }

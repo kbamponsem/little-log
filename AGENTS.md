@@ -1,3 +1,8 @@
+# Important project rules
+
+## Dates
+
+Use `moment` for all date/time parsing, formatting, comparison, and arithmetic in the app. Do not use JavaScript's native `Date` for those jobs in new code; use `Date.now()` only when a raw epoch-millisecond number is explicitly required. Keep display strings and time-zone handling in `moment` so they stay consistent.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->

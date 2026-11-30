@@ -4,9 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import app.littlelog.sync.SyncWorker
 
 /**
- * Restore running-timer notifications after a reboot.
+ * Restore running-timer notifications after a reboot, and make sure the
+ * periodic background sync is still scheduled.
  *
  * Android drops every notification when the device restarts, but the open
  * entries are still in SQLite. This receiver re-derives them without opening
@@ -24,6 +26,9 @@ class BootReceiver : BroadcastReceiver() {
         }
 
         val app = context.applicationContext
+        // WorkManager persists its own jobs across reboot; KEEP makes this a
+        // no-op when it already has one, and repairs the schedule if it does not.
+        SyncWorker.schedule(app)
         val result = goAsync()
         Thread(
             {

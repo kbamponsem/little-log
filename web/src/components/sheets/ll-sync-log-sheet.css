@@ -1,0 +1,109 @@
+/* Recent sync rounds: a compact, bounded list rather than a full debug console. */
+
+.sync-log {
+  display: flex;
+  flex-direction: column;
+  max-height: 52vh;
+  overflow-y: auto;
+  margin: 8px -4px 0;
+  padding: 0 4px;
+  overscroll-behavior: contain;
+}
+
+.sync-log-entry {
+  padding: 12px 0;
+  border-top: 2px solid var(--chip);
+}
+
+.sync-log-entry:first-child {
+  border-top: 0;
+}
+
+.sync-log-entry header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sync-log-entry header b {
+  font-size: 16px;
+}
+
+.sync-log-entry time {
+  flex: none;
+  font-size: 13px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+.sync-log-entry .meta {
+  margin: 2px 0 6px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.sync-log-entry ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-log-entry li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.sync-log-entry .peer-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.sync-log-entry .peer-detail {
+  flex: none;
+  max-width: 60%;
+  text-align: right;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.sync-log-entry .error,
+.sync-log-entry li.is-error .peer-detail,
+.sync-log-error {
+  color: #a8322d;
+}
+
+.sync-log-entry .error {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.sync-log-entry .note {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Ten rounds per page: enough to see a pattern, not a wall of history. */
+.sync-log-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sync-log-pager span {
+  font-size: 13px;
+  opacity: 0.7;
+  text-align: center;
+}
+
+.sync-log-pager .chip[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}

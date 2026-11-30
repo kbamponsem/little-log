@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import app.littlelog.sync.SyncWorker
 import app.littlelog.timer.SessionTimers
 import app.littlelog.widget.WidgetActions
 import app.littlelog.widget.WidgetPaths
@@ -22,6 +23,8 @@ class MainActivity : TauriActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // KEEP inside schedule() means this cannot reset an existing schedule.
+        SyncWorker.schedule(applicationContext)
         handOffWidgetAction(intent)
         askForNotificationPermission()
     }
