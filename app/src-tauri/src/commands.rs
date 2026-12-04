@@ -155,9 +155,10 @@ pub fn list_entries(state: State<'_, AppState>) -> CmdResult<Vec<Entry>> {
 
 /// Log one entry: author an event, fold the row, then catch up with peers.
 ///
-/// The row is a *result* of the event now, never written directly — which is what
-/// makes what this device shows and what a peer receives the same thing by
-/// construction.
+/// The row is a *result* of the event now, never written directly — with one
+/// deliberate exception: a running feed or sleep is a local draft until it
+/// stops. Authoring the start would let a peer receive a session with no end,
+/// so the finished session becomes the first event.
 #[tauri::command]
 pub fn save_entry(
     state: State<'_, AppState>,
@@ -181,11 +182,23 @@ pub fn save_entry(
         entry.baby_id = repo.current_baby().map_err(fail)?.and_then(|baby| baby.id);
     }
 
+    let previous = repo.entry(&entry.id).map_err(fail)?;
+
+    // A running feed or sleep is a local draft, not an event yet. If it were
+    // authored now, a peer could receive the start without the stop and show an
+    // orphaned timer forever. The finish below authors the one finished event.
+    let live_draft = (entry.is_feeding() || entry.is_sleeping())
+        && repo.log().for_entry(&entry.id).map_err(fail)?.is_empty();
+    if live_draft {
+        let stored = repo.save_local_entry(&entry).map_err(fail)?;
+        notify_timer(&app, &repo, &stored, previous.as_ref());
+        return Ok(stored);
+    }
+
     let key = repo.device_key().map_err(fail)?;
     // Seeded from the log's newest head, so a restart cannot author a write that
     // sorts before something already stored.
     let mut clock = repo.clock(key.id()).map_err(fail)?;
-    let previous = repo.entry(&entry.id).map_err(fail)?;
     let stored = repo
         .record_new_entry_with_photo(&key, &mut clock, &entry, photo.as_deref())
         .map_err(fail)?;
@@ -205,7 +218,30 @@ pub fn delete_entry(
     entry_id: String,
 ) -> CmdResult<Entry> {
     let repo = state.repo();
-    let old = repo.entry(&entry_id).map_err(fail)?;
+    let old = repo
+        .entry(&entry_id)
+        .map_err(fail)?
+        .ok_or_else(|| CoreError::NotFound(entry_id.clone()).to_string())?;
+
+    // A live draft never reached the log, so there is nothing for peers to
+    // tombstone. Delete the local row and do not publish a delete event.
+    if repo.log().for_entry(&entry_id).map_err(fail)?.is_empty() {
+        if old.ended_at.is_none() && !old.deleted {
+            if let Some(kind) = TimerKind::of_entry(old.kind) {
+                if let Err(error) =
+                    timer_notification::stop(&app, kind, old.baby_id.as_deref(), Some(&old.id))
+                {
+                    eprintln!("timer notification: {error}");
+                }
+            }
+        }
+        repo.discard_local_entry(&entry_id).map_err(fail)?;
+        drop(repo);
+        let mut deleted = old;
+        deleted.deleted = true;
+        return Ok(deleted);
+    }
+
     let key = repo.device_key().map_err(fail)?;
     let mut clock = repo.clock(key.id()).map_err(fail)?;
     repo.record_delete(&key, &mut clock, &entry_id)
@@ -214,10 +250,7 @@ pub fn delete_entry(
         .entry(&entry_id)
         .map_err(fail)?
         .ok_or_else(|| CoreError::NotFound(entry_id.clone()).to_string())?;
-    if let Some(old) = old
-        .as_ref()
-        .filter(|old| old.ended_at.is_none() && !old.deleted)
-    {
+    if old.ended_at.is_none() && !old.deleted {
         if let Some(kind) = TimerKind::of_entry(old.kind) {
             if let Err(error) =
                 timer_notification::stop(&app, kind, old.baby_id.as_deref(), Some(&old.id))
