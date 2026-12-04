@@ -16,6 +16,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::clock::Clock;
+use crate::crypto::DeviceKey;
 use crate::error::{CoreError, Result};
 use crate::model::{DiaperType, Entry, EntryKind, FeedKind, Millis};
 use crate::repo::Repo;
@@ -155,6 +157,8 @@ pub fn drain_into(path: &Path, repo: &Repo, caregiver_id: Option<&str>) -> Resul
 
     let now = now_millis();
     let baby_id = repo.current_baby()?.and_then(|baby| baby.id);
+    let key = repo.device_key()?;
+    let mut clock = repo.clock(key.id())?;
     let ledger_path = applied_ledger_path(path);
     let mut applied_ids = read_ids(&ledger_path)?;
     let mut report = DrainReport::default();
@@ -164,7 +168,15 @@ pub fn drain_into(path: &Path, repo: &Repo, caregiver_id: Option<&str>) -> Resul
             report.record(false);
             continue;
         }
-        let applied = apply(repo, pending, now, baby_id.as_deref(), caregiver_id)?;
+        let applied = apply(
+            repo,
+            pending,
+            now,
+            baby_id.as_deref(),
+            caregiver_id,
+            &key,
+            &mut clock,
+        )?;
         report.record(applied);
         applied_ids.push(pending.id.clone());
     }
@@ -202,6 +214,8 @@ fn apply(
     now: Millis,
     baby_id: Option<&str>,
     caregiver_id: Option<&str>,
+    key: &DeviceKey,
+    clock: &mut Clock,
 ) -> Result<bool> {
     let occurred_at = if pending.at > 0 { pending.at } else { now };
     let mut is_new = true;
@@ -265,6 +279,18 @@ fn apply(
     // Both clocks come from the tap, never from "now": replaying the same tap
     // produces an identical row, which last-write-wins then skips.
     entry.updated_at = occurred_at;
+
+    // A wake finishes a sleep. The start was a local draft, so this is the one
+    // event a peer should receive — not a start it might never see stopped.
+    let finished_sleep = entry.kind == EntryKind::Sleep && entry.ended_at.is_some();
+    let can_publish = match entry.baby_id.as_deref() {
+        Some(id) => repo.group_key(id)?.is_some(),
+        None => false,
+    };
+    if finished_sleep && can_publish {
+        repo.record_new_entry(key, clock, &entry)?;
+        return Ok(true);
+    }
 
     repo.save_remote_entry(&entry)
 }
@@ -365,7 +391,7 @@ impl DrainReport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{DiaperType, FeedKind};
+    use crate::model::{DiaperType, EventKind, FeedKind};
 
     fn temp_queue(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("little-log-queue-{name}-{}", now_millis()));
@@ -442,6 +468,33 @@ mod tests {
             .map(|entry| entry.diaper.kind)
             .collect();
         assert_eq!(diapers.len(), 2);
+    }
+
+    #[test]
+    fn the_widget_sleep_stays_local_until_the_wake_authors_one_event() {
+        let path = temp_queue("sleep-event");
+        let repo = Repo::open_in_memory().unwrap();
+        repo.ensure_baby("Ada").unwrap();
+
+        append(&path, PendingAction::new(WidgetAction::Sleep, 5_000)).unwrap();
+        drain_into(&path, &repo, None).unwrap();
+        let running = repo.running_sleep().unwrap().expect("sleeping");
+        assert!(
+            repo.log().for_entry(&running.id).unwrap().is_empty(),
+            "a running sleep must not be replicated"
+        );
+
+        let woke_at = 5_000 + 40 * 60_000;
+        append(&path, PendingAction::new(WidgetAction::WakeUp, woke_at)).unwrap();
+        drain_into(&path, &repo, None).unwrap();
+
+        let events = repo.log().for_entry(&running.id).unwrap();
+        assert_eq!(events.len(), 1, "the wake is the one finished event");
+        assert_eq!(events[0].kind, EventKind::Create);
+        assert_eq!(
+            repo.entry(&running.id).unwrap().unwrap().ended_at,
+            Some(woke_at)
+        );
     }
 
     #[test]

@@ -392,6 +392,99 @@ mod tests {
     }
 
     #[test]
+    fn a_finished_live_session_authors_one_event() {
+        let mut device = Device::new();
+        let baby = device.create("Ada");
+        let mut entry = Entry::new(crate::model::EntryKind::Feed, 1_700_000_000_000);
+        entry.baby_id = baby.id.clone();
+        entry.feed.kind = Some(crate::model::FeedKind::BreastLeft);
+
+        // Starting a timer is a local draft: visible, but not in the log yet.
+        let draft = device.repo.save_local_entry(&entry).unwrap();
+        assert_eq!(draft.id, entry.id);
+        assert!(device.repo.running_feed().unwrap().is_some());
+        assert!(
+            device.repo.log().for_entry(&entry.id).unwrap().is_empty(),
+            "a running feed must not be replicated"
+        );
+
+        let mut finished = draft;
+        finished.ended_at = Some(finished.occurred_at + 60_000);
+        let stored = device
+            .repo
+            .record_new_entry(&device.key, &mut device.clock, &finished)
+            .unwrap();
+
+        assert_eq!(stored.ended_at, finished.ended_at);
+        let events = device.repo.log().for_entry(&entry.id).unwrap();
+        assert_eq!(events.len(), 1, "the finish is the first and only event");
+        assert_eq!(events[0].kind, EventKind::Create);
+        assert!(device.repo.running_feed().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_local_draft_survives_reopening_the_database() {
+        let dir = std::env::temp_dir().join(format!(
+            "little-log-draft-{}-{}",
+            std::process::id(),
+            crate::validate::now_millis()
+        ));
+        let database = dir.join("little-log.sqlite3");
+        let entry_id;
+
+        {
+            let repo = Repo::open(&database).unwrap();
+            let key = repo.device_key().unwrap();
+            let mut clock = repo.clock(key.id()).unwrap();
+            let baby = repo
+                .create_baby(&key, &mut clock, "Ada", "2026-02-14")
+                .unwrap();
+            let mut entry = Entry::new(crate::model::EntryKind::Sleep, 1_700_000_000_000);
+            entry.baby_id = baby.id;
+            entry_id = entry.id.clone();
+            repo.save_local_entry(&entry).unwrap();
+        }
+
+        {
+            let repo = Repo::open(&database).unwrap();
+            assert_eq!(
+                repo.running_sleep().unwrap().unwrap().id,
+                entry_id,
+                "the running draft is still there after reopening"
+            );
+            assert!(
+                repo.log().for_entry(&entry_id).unwrap().is_empty(),
+                "and it still has no event"
+            );
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_local_draft_can_be_discarded_but_not_an_entry_with_events() {
+        let mut device = Device::new();
+        let baby = device.create("Ada");
+        let mut entry = Entry::new(crate::model::EntryKind::Sleep, 1_700_000_000_000);
+        entry.baby_id = baby.id.clone();
+        device.repo.save_local_entry(&entry).unwrap();
+
+        device.repo.discard_local_entry(&entry.id).unwrap();
+        assert!(device.repo.entry(&entry.id).unwrap().is_none());
+        assert!(device.repo.log().for_entry(&entry.id).unwrap().is_empty());
+
+        entry.id = crate::model::new_id();
+        device
+            .repo
+            .record_new_entry(&device.key, &mut device.clock, &entry)
+            .unwrap();
+        assert!(
+            device.repo.discard_local_entry(&entry.id).is_err(),
+            "an entry already in the log needs a delete event"
+        );
+    }
+
+    #[test]
     fn changing_the_theme_publishes_nothing() {
         let mut device = Device::new();
         device.create("Ada");

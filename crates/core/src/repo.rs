@@ -883,6 +883,35 @@ impl Repo {
         self.merge_entry(entry)
     }
 
+    /// Store a row that is deliberately not in the event log yet.
+    ///
+    /// Live sessions use this: a running feed or sleep is a local draft until it
+    /// ends. If it were authored immediately, a peer could receive the start and
+    /// never the stop, leaving an orphaned timer. The finished session is
+    /// authored as one normal event by [`Self::record_new_entry`].
+    pub fn save_local_entry(&self, entry: &Entry) -> Result<Entry> {
+        let now = now_millis().max(entry.occurred_at);
+        crate::validate::validate_entry(entry, now)?;
+        self.merge_entry(entry)?;
+        self.entry(&entry.id)?
+            .ok_or_else(|| CoreError::data("local entry missing after save"))
+    }
+
+    /// Throw away a row that has never been authored into the log.
+    ///
+    /// An entry with events must be deleted with a normal Delete event so peers
+    /// converge on the tombstone; this refuses instead of silently diverging.
+    pub fn discard_local_entry(&self, entry_id: &str) -> Result<()> {
+        if !self.log().for_entry(entry_id)?.is_empty() {
+            return Err(CoreError::invalid(
+                "an entry with events must be deleted with a delete event",
+            ));
+        }
+        self.conn
+            .execute("DELETE FROM entries WHERE id = ?1", params![entry_id])?;
+        Ok(())
+    }
+
     fn merge_entry(&self, entry: &Entry) -> Result<bool> {
         let existing = self.entry(&entry.id)?;
         match sync::merge(existing.as_ref(), entry) {
