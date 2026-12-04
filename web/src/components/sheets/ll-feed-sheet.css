@@ -29,28 +29,29 @@
  * On a phone the form is taller than the sheet, and scrolling it to reach
  * "Log feeding now" could snap back and make the tap land on Start instead.
  * Pin both actions above the gesture bar so neither is ever a moving target.
+ *
+ * Sticky keeps the actions inside the sheet's rounded surface. A fixed footer
+ * would escape that surface and paint its paper background past the sheet's
+ * sides while the sheet slides. The footer carries the safe-area padding
+ * itself, so it can cover the sheet's bottom edge at any scroll position.
  */
 @media (max-width: 699px) {
+  /* The footer owns the safe-area room instead of the panel, so no form
+     content can peek below it while the sheet scrolls. */
+  .sheet-panel:has(.feed-actions) {
+    padding-bottom: 0;
+  }
+
   .feed-actions {
-    position: fixed;
-    left: 0;
-    right: 0;
+    position: sticky;
     bottom: 0;
     z-index: 3;
-    padding: 10px 18px calc(10px + max(env(safe-area-inset-bottom, 0px), 28px));
+    margin-top: 22px;
+    padding: 10px 0 calc(10px + max(env(safe-area-inset-bottom, 0px), 28px));
     background: var(--paper);
-    box-shadow: 0 -16px 24px var(--paper);
   }
 
   .feed-actions .go {
     margin-top: 0;
-  }
-
-  /* The actions are pinned to the viewport, so leave enough space at the end
-     of the form for the last field to scroll clear of them. The running-feed
-     view has no pinned actions, so it keeps its natural height. */
-  ll-feed-sheet:has(.feed-actions) {
-    display: block;
-    padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
   }
 }
