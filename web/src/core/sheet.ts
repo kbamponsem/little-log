@@ -8,10 +8,11 @@ export type { FieldLike } from "./form";
 /**
  * Base class for bottom-sheet components.
  *
- * The sheet host (`ll-sheet-host`) mounts one of these inside the sliding
- * `<section class="sheet">` container and reads the three host-facing
- * properties below. Sheets are `display: contents` (see ll-sheet-host.css),
- * so `template()` returns the sheet body: heading, groups, fields, actions.
+ * The sheet host (`ll-sheet-host`) mounts one of these inside the scrolling
+ * `.sheet-panel` of the sliding `<section class="sheet">` frame and reads the
+ * three host-facing properties below. Sheets are `display: contents` (see
+ * ll-sheet-host.css), so `template()` returns the sheet body: heading, groups,
+ * fields, actions.
  *
  * Sheets close themselves with `close()` (which clears the UI store) and
  * report failures through `error()` — both keep the host in charge.

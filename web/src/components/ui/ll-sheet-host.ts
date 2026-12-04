@@ -42,7 +42,7 @@ export class LlSheetHost extends LLComponent {
   private leaving: { node: HTMLElement; timer: number } | null = null;
 
   protected template(): string {
-    return `<div class="scrim" data-scrim></div><section class="sheet" data-sheet></section>`;
+    return `<div class="scrim" data-scrim></div><section class="sheet" data-sheet><div class="sheet-panel" data-panel></div></section>`;
   }
 
   protected mount(): void {
@@ -78,7 +78,8 @@ export class LlSheetHost extends LLComponent {
 
   private open(request: SheetRequest): void {
     const container = $<HTMLElement>("[data-sheet]", this);
-    if (!container) return;
+    const panel = $<HTMLElement>("[data-panel]", this);
+    if (!container || !panel) return;
 
     // A sheet still sliding out would sit behind the new one.
     this.dropLeaving();
@@ -89,7 +90,7 @@ export class LlSheetHost extends LLComponent {
     sheet.dataset.sheetName = request.name;
     if (request.entryId !== undefined) sheet.entryId = request.entryId;
 
-    container.append(sheet);
+    panel.append(sheet);
     this.mounted = sheet;
     container.classList.add("open");
     $("[data-scrim]", this)?.classList.add("open");
