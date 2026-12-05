@@ -1,4 +1,4 @@
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 import type { LlAmountPicker } from "../ui/ll-amount-picker";
 import { defineComponent } from "../../core/component";
@@ -20,7 +20,7 @@ export class LlFeedSheet extends LLSheet {
     const live = this.store.runningFeed();
     if (live) {
       return `
-        <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+        ${closeButton()}
         <h3>Feeding</h3>
         <p class="feed-live">
           ${labelOf(FEED_KINDS, live.feed_kind)} ·
@@ -32,7 +32,7 @@ export class LlFeedSheet extends LLSheet {
     }
 
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Feeding</h3>
       <div class="grp">What kind?</div>
       <ll-chip-group data-role="kinds"></ll-chip-group>

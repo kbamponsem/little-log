@@ -1,7 +1,7 @@
 import moment from "moment";
 import { defineComponent } from "../../core/component";
 import { copyText } from "../../core/clipboard";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import type { SyncLogEntry, SyncLogPeer } from "../../data/model";
 import "./ll-sync-log-sheet.css";
 
@@ -29,7 +29,7 @@ export class LlSyncLogSheet extends LLSheet {
 
   protected template(): string {
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Sync log</h3>
       <p class="note">Recent rounds on this device, newest first. Background rounds are the Android schedule; foreground rounds run when the app opens, after you log something, or from Sync now.</p>
       <div class="sync-log" data-slot="log">Loading…</div>

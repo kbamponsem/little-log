@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import type { Theme } from "../../data/model";
 import { THEMES } from "../../data/model";
 import type { LlChipGroup } from "../ui/ll-chip-group";
@@ -14,7 +14,7 @@ import "./ll-theme-sheet.css";
  *
  * Picking one deliberately does not close the sheet: the page behind restyles
  * immediately, so the three options are meant to be tried in turn. Close it
- * with the ×, the scrim, or Escape.
+ * with the close button, the scrim, or Escape.
  */
 export class LlThemeSheet extends LLSheet {
   /** Keyboard users land on the first theme. */
@@ -22,7 +22,7 @@ export class LlThemeSheet extends LLSheet {
 
   protected template(): string {
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Appearance</h3>
       <ll-chip-group data-role="theme"></ll-chip-group>
       <p class="note">

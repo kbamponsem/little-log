@@ -1,6 +1,6 @@
 import jsQR from "jsqr";
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
 import type { JoinProgress } from "../../data/model";
 import "./ll-join-sheet.css";
@@ -27,7 +27,7 @@ export class LlJoinSheet extends LLSheet {
 
   protected template(): string {
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Join a household</h3>
       <div class="scanner" data-slot="scanner">
         <video data-role="video" playsinline muted></video>

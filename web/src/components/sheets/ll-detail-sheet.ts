@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import type { Entry } from "../../data/model";
 import { entryDetail, entryTitle, esc, setT, tv } from "../../format";
 import { repo } from "../../data/store";
@@ -15,7 +15,7 @@ export class LlDetailSheet extends LLSheet {
 
   protected template(): string {
     const entry = this.entry();
-    if (!entry) return `<button class="x" type="button" data-action="close">×</button>`;
+    if (!entry) return closeButton();
     const sleep = entry.kind === "sleep";
     const kindTitle = sleep
       ? "Nap"
@@ -35,7 +35,7 @@ export class LlDetailSheet extends LLSheet {
       : `<ll-field name="time" label="Time" type="time" value="${tv(entry.occurred_at)}"></ll-field>`;
 
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>${kindTitle}</h3>
       ${photo}
       <p><b>${esc(entryTitle(entry))}</b><br>${esc(entryDetail(entry))}</p>

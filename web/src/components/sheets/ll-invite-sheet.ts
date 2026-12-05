@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import { defineComponent } from "../../core/component";
 import { copyText } from "../../core/clipboard";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
 import { INVITE_ROLES } from "../../data/model";
 import { esc } from "../../format";
@@ -25,7 +25,7 @@ export class LlInviteSheet extends LLSheet {
   protected template(): string {
     const role = INVITE_ROLES.find((option) => option.id === ui.inviteRole)?.label ?? "Co-parent";
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Invite a ${esc(role.toLowerCase())}</h3>
       <div class="invite-code" data-slot="code">
         <canvas data-role="qr" width="260" height="260"></canvas>

@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import { MOODS } from "../../data/model";
 import type { Mood } from "../../data/model";
 import { capNow, setT, tv } from "../../format";
@@ -11,7 +11,7 @@ export class LlMoodSheet extends LLSheet {
 
   protected template(): string {
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>How was the day?</h3>
       <p class="note">How has baby felt overall?</p>
       <div class="grp">Mood</div>
