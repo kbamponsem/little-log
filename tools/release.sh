@@ -85,6 +85,10 @@ esac
 
 [ "$next" != "$current" ] || fail "version is already $current."
 
+notes="$ROOT_DIR/docs/releases/$next.md"
+[ -f "$notes" ] ||
+  fail "release notes missing: docs/releases/$next.md; add them before releasing."
+
 if [ "$DRY_RUN" -eq 1 ]; then
   info "would release v$next (current $current); nothing changed"
   exit 0

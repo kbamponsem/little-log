@@ -95,8 +95,11 @@ jobs:
              "little-log-${version}-universal.apk"
 
           notes_file="docs/releases/${version}.md"
+          if [ ! -f "$notes_file" ] && [ -f "docs/releases/v${version}.md" ]; then
+            notes_file="docs/releases/v${version}.md"
+          fi
           if [ ! -f "$notes_file" ]; then
-            echo "release notes missing: $notes_file" >&2
+            echo "release notes missing: docs/releases/${version}.md (or v${version}.md)" >&2
             exit 1
           fi
 
