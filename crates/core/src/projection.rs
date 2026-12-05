@@ -15,7 +15,7 @@ use crate::clock::Hlc;
 use crate::crypto::GroupKey;
 use crate::error::Result;
 use crate::event::Event;
-use crate::model::{Entry, EventKind, Millis};
+use crate::model::{Entry, EntryKind, EventKind, Millis};
 use crate::payload::{BabyPayload, EntryPayload};
 use crate::repo::Repo;
 
@@ -80,7 +80,7 @@ pub fn resolve(events: &[Event], group: &GroupKey) -> Result<Option<Entry>> {
     // is what makes undeleting possible at all.
     let deleted = newest_delete.is_some_and(|deleted_at| deleted_at > &winner.hlc);
 
-    Ok(Some(Entry {
+    let mut entry = Entry {
         id: winner.entry_id.clone(),
         baby_id: Some(winner.topic.clone()),
         kind: payload.kind,
@@ -100,7 +100,34 @@ pub fn resolve(events: &[Event], group: &GroupKey) -> Result<Option<Entry>> {
         },
         updated_at: latest_change,
         deleted,
-    }))
+    };
+    close_legacy_open_session(&mut entry);
+    Ok(Some(entry))
+}
+
+/// Pin an open feed or sleep that came from the log shut.
+///
+/// Since live sessions became local drafts, an open session event can only be a
+/// leftover from an older build. Left alone, a joiner would project it as a
+/// running timer and need one Stop per stale event. Local drafts never go
+/// through this fold, so they are unaffected.
+fn close_legacy_open_session(entry: &mut Entry) {
+    if entry.ended_at.is_some() {
+        return;
+    }
+    match entry.kind {
+        EntryKind::Feed => {
+            let length = match (entry.feed.amount_unit, entry.feed.amount) {
+                (Some(crate::model::AmountUnit::Minutes), Some(minutes)) if minutes > 0 => {
+                    minutes * 60_000
+                }
+                _ => 600_000,
+            };
+            entry.ended_at = Some(entry.occurred_at + length);
+        }
+        EntryKind::Sleep => entry.ended_at = Some(entry.occurred_at + 1),
+        _ => {}
+    }
 }
 
 /// A baby as the log describes it.
@@ -764,25 +791,63 @@ mod tests {
         peer.apply_baby(&peer.profile("b2", EventKind::Profile, 1_000, "Bo"));
 
         let mut asleep = Entry::new(EntryKind::Sleep, 2_000);
-        asleep.id = "s1".into();
         asleep.baby_id = Some("b1".into());
-        let event = Event::seal(
-            &peer.key,
-            &peer.group,
-            "b1",
-            "s1",
-            EventKind::SleepStart,
-            Hlc::new(2_000, 0, peer.key.id()),
-            &EntryPayload::of(&asleep).to_bytes().unwrap(),
-        )
-        .unwrap();
-        peer.apply(&event);
+        // A live session is a local draft now, not a log event.
+        peer.repo.save_local_entry(&asleep).unwrap();
 
         assert!(peer.repo.running_sleep_for("b1").unwrap().is_some());
         assert!(
             peer.repo.running_sleep_for("b2").unwrap().is_none(),
             "Bo is not the one asleep"
         );
+    }
+
+    #[test]
+    fn legacy_open_feeds_arrive_finished() {
+        let source = Peer::new();
+        let joiner = Peer::with_group(&source.group);
+        let first = source.author("f1", EventKind::Create, 1_000, 90);
+        let second = source.author("f2", EventKind::Create, 2_000, 120);
+
+        for event in [&first, &second] {
+            joiner.apply(event);
+        }
+
+        let first = joiner.repo.entry("f1").unwrap().unwrap();
+        let second = joiner.repo.entry("f2").unwrap().unwrap();
+        assert_eq!(first.ended_at, Some(1_000 + 10 * 60_000));
+        assert_eq!(second.ended_at, Some(2_000 + 10 * 60_000));
+        assert!(
+            joiner.repo.running_feed().unwrap().is_none(),
+            "stale open events must not become running feeds on a joiner"
+        );
+    }
+
+    #[test]
+    fn legacy_open_sleeps_arrive_finished() {
+        let source = Peer::new();
+        let joiner = Peer::with_group(&source.group);
+        let mut asleep = Entry::new(EntryKind::Sleep, 3_000);
+        asleep.id = "s1".into();
+        asleep.baby_id = Some("baby-1".into());
+        let event = Event::seal(
+            &source.key,
+            &source.group,
+            "baby-1",
+            "s1",
+            EventKind::SleepStart,
+            Hlc::new(3_000, 0, source.key.id()),
+            &EntryPayload::of(&asleep).to_bytes().unwrap(),
+        )
+        .unwrap();
+
+        joiner.apply(&event);
+
+        assert_eq!(
+            joiner.repo.entry("s1").unwrap().unwrap().ended_at,
+            Some(3_001)
+        );
+        assert!(joiner.repo.running_sleep().unwrap().is_none());
     }
 
     #[test]
