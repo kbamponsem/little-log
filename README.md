@@ -1,174 +1,146 @@
 # Little Log
 
-A local-first baby tracker for feeds, sleep and diapers — one Rust codebase for
-an Android app with a home-screen widget, iOS/desktop later, and an optional
-self-hosted sync server you can run in Docker.
+A local-first baby tracker for feeds, sleep, diapers and mood. Every device
+holds a full replica of the log and works offline; devices replicate **directly
+with each other**. There is no central server, no account and no REST API.
 
-Everything works offline on the device. The server is only there so partners and
-grandparents can share the same log.
+Android is the shipped target today, with a home-screen widget and scheduled
+background sync. The same Tauri 2 shell can run on desktop for development.
 
-```
-crates/core      models, enums, validation, permissions, SQLite repository,
-                 last-write-wins sync, CSV export, photo resizing, widget queue
-crates/server    axum binary: REST API + the built web UI (Docker image)
-app/             Tauri 2 app (Android first) + the Glance home-screen widget
-web/             TypeScript web components (no framework) + Vite build
-```
+Architecture diagrams live in [`docs/architecture/`](docs/architecture/README.md),
+and Android builds are published on
+[GitHub Releases](https://github.com/kbamponsem/little-log/releases).
 
-Architecture diagrams of the distributed (local-first, peer-to-peer) sync model
-live in [`docs/architecture/`](docs/architecture/README.md).
+## What works today
 
-## Quick start (server)
+- Multiple children, each with their own feeds, sleeps, diapers and moods.
+- History, trends and a daily mood check-in.
+- Live feed and sleep timers, including notification actions; only finished
+  sessions are replicated, so peers never get a start without an end.
+- Cancel an accidental sleep without saving a nap.
+- A home-screen widget with Feed, Diaper, Sleep and Wake Up actions.
+- Invites and join requests between devices.
+- Peer sync over QUIC with relay fallback, plus Android background sync.
+- A paged **Settings → View log** sync log.
+- CSV export and photo attachments (photos are downscaled before they travel).
+- Dark, light and system themes.
 
-Needs Docker with Compose v2.
+## How sync works
 
-```bash
-cp .env.example .env
-openssl rand -hex 32          # paste into SESSION_SECRET in .env
-docker compose up -d
-```
+There is no server. A device's ed25519 keypair is its identity, generated on
+first launch and kept on the device. Events are append-only, signed by their
+author and encrypted with the child's group key; payloads cannot be read without
+that key.
 
-Open <http://localhost:8080>. The first account you create becomes the owner;
-the server tells the UI to offer "create account" until then. Everyone else
-joins through an invite link you generate in **Settings → Sharing**.
+Devices exchange what they are missing using anti-entropy over iroh. The host of
+an invite accepts a join request, and only then is the child's group key sent
+back over the authenticated connection. An invite link gets a device to the door;
+it does not carry the key.
 
-```bash
-docker compose logs -f          # follow logs
-docker compose ps               # health: healthy
-docker compose down             # stop (data stays in ./data)
-docker compose pull && docker compose up -d --build   # update
-```
+Background sync runs through Android WorkManager about every 15 minutes when a
+network is available. It is best-effort: the scheduled round still needs at
+least one reachable peer. If both phones are completely closed, there is nothing
+to dial until an always-on peer exists.
 
-## HTTPS
+## Repository layout
 
-The server speaks plain HTTP on port 8080 and expects a proxy in front of it.
-Both options below keep the session cookie `Secure` when you set
-`COOKIE_SECURE=1` in `.env`.
+| Path | What it is |
+|---|---|
+| `crates/core` | Event log, HLC, SQLite projection, validation, crypto, permissions, CSV, photos, widget actions |
+| `crates/sync` | iroh transport and the anti-entropy exchange |
+| `app/` | Tauri 2 app (Android first) and the Android widget |
+| `web/` | TypeScript custom-element frontend, built by Vite |
+| `docs/architecture` | The distributed model and its diagrams |
+| `tools/` | Android emulator/prod helpers and the release script |
+| `PLAN.md` | The design target; not every phase is implemented yet |
 
-**Caddy** (automatic Let's Encrypt certificates)
+## Development
 
-```caddyfile
-baby.example.com {
-    reverse_proxy localhost:8080
-}
-```
-
-```bash
-caddy run --config Caddyfile
-```
-
-**Tailscale** (private, no public DNS needed)
-
-```bash
-tailscale serve --bg 8080        # https://<machine>.<tailnet>.ts.net
-# then set COOKIE_SECURE=1 in .env and docker compose up -d
-```
-
-Either way, behind HTTPS set:
-
-```env
-COOKIE_SECURE=1
-```
-
-## Backup
-
-Every byte of state lives in `./data`:
-
-```
-data/little-log.sqlite3        all entries, the baby profile, caregivers
-data/little-log.sqlite3-wal    write-ahead log (SQLite)
-data/photos/<entry id>.jpg     diaper photos, already downscaled
-```
-
-SQLite is safe to copy only while it is not being written, so stop the container
-first:
+Prerequisites: Rust stable, Node 20+, and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for the app
+shell. Android builds also need the Android SDK and NDK.
 
 ```bash
-docker compose stop
-tar czf little-log-backup-$(date +%F).tar.gz data/
-docker compose start
-```
-
-Restore by unpacking over `./data` with the container stopped. The CSV export
-(**Baby → Your data → Export to file**) is a handy human-readable copy, but it is
-not a full backup: it has no photos.
-
-## Deploying to a home server
-
-`deploy/` has a Terraform/OpenTofu setup that provisions a Debian LXC on a
-Proxmox node and deploys the app in one step — template download, container,
-Docker, image build and start:
-
-```bash
-cd deploy/terraform
-cat > .env <<'EOF'          # once — this is the file you keep editing
-export PROXMOX_VE_ENDPOINT='https://your-proxmox:8006/'
-export PROXMOX_VE_API_TOKEN='terraform@pve!littlelog=<secret>'
-EOF
-./tf.sh apply
-```
-
-No Docker needed on your own machine: the image is built on the container.
-See [deploy/README.md](deploy/README.md) for the credentials, the first-run
-timeline, updates (`./tf.sh apply -var revision=$(date +%s)`), HTTPS and
-backups.
-
-## Running it for development
-
-```bash
-# server + API (REST) on :8080
+# Core and sync
 cargo test --workspace
-DATA_DIR=./data WEB_DIR=web/dist cargo run -p little-log-server
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --check
 
-# web UI with hot reload on :5173, /api proxied to :8080
-cd web && npm install && npm run dev
+# App shell tests
+cargo test --manifest-path app/src-tauri/Cargo.toml
 
-# phone app (needs the Android SDK/NDK and a device or emulator):
-#   export ANDROID_HOME=~/Android NDK_HOME=$ANDROID_HOME/ndk/<version>
-cd app && npm install
-npm run android:dev                       # or: npm run android:build -- --apk
-npm run dev                               # desktop window
+# Frontend
+npm --prefix web install
+npm --prefix web run typecheck
+npm --prefix web run build
+
+# App
+npm --prefix app install
+cd app
+npm run dev                      # desktop window for development
+npm run android:dev              # Android device or emulator
+npm run android:build            # release APK
 ```
 
-## Configuration
+Android builds use the emulator helpers in
+[`tools/android-emulator/`](tools/android-emulator/) and can be installed on a
+device with [`tools/android-prod-install.sh`](tools/android-prod-install.sh).
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PORT` | `8080` | Listen port (inside the container this stays 8080) |
-| `DATA_DIR` | `/data` | SQLite file + `photos/` |
-| `WEB_DIR` | `./web/dist` | Built frontend to serve; missing → API only |
-| `SESSION_SECRET` | *(random)* | HMAC key for sessions and invite links (≥16 chars). Set it, or everyone is signed out on restart |
-| `COOKIE_SECURE` | `0` | `1` marks the session cookie `Secure` (use behind HTTPS) |
-| `RUST_LOG` | `info` | `error`…`trace` |
+## Joining a household
 
-## What the server does
+1. The first device creates the child, the child's group key and the owner
+   profile.
+2. On another device, **Settings → Sharing → Show invite code** creates a link
+   or QR code.
+3. The second device chooses **Join with a code**.
+4. Someone on the first device accepts the request in Settings.
+5. The key is sent over the authenticated connection, and the histories sync.
 
-- **Accounts:** Argon2id passwords, 256-bit session tokens stored only as
-  `HMAC-SHA256(SESSION_SECRET, token)` in an `HttpOnly; SameSite=Lax` cookie.
-- **Roles:** owner (everything), co-parent (edit all + invite), caregiver (view
-  and add, plus editing their own rows). Enforced in one shared matrix.
-- **Sync:** `GET /api/sync?since=<cursor>` and `POST /api/sync`, last-write-wins
-  on `updated_at`, soft deletes as tombstones, device-generated UUIDv7 entry ids
-  so retries are idempotent.
-- **Photos:** `PUT /api/photos/<entry id>` accepts a JPEG/PNG (≤12 MB), resizes
-  it to ≤1280 px and re-encodes it as JPEG (EXIF, including GPS, is dropped).
-- **Export:** `GET /api/export.csv` — the same `time,type,what,details,notes`
-  columns the UI offers.
-- **Health:** `GET /healthz`, which also touches the database.
+Invites can be for a co-parent or a caregiver.
 
-## API map
+## Data and recovery
 
+Everything lives in the app's private data directory: the SQLite database and
+the `photos/` folder. There is no server-side account or backup.
+
+- Sync a second device: it is the best protection for the log.
+- **Baby → Your data → Export to file** writes a CSV. It is human-readable but
+  not a full backup: it does not include photos or keys.
+- The device key cannot be recovered. Losing it loses that device's identity,
+  but the log survives on other devices. Already-signed events keep verifying.
+
+An encrypted full export is planned but not available yet.
+
+## Known limitations
+
+- Background sync needs a reachable peer; an always-on peer is planned.
+- Removing a member does not yet rotate the group key or publish a revocation.
+- Roles are recorded on join requests; validation-level enforcement is still on
+  the roadmap.
+- iOS is not built yet, and desktop is a development target rather than a
+  shipped build.
+- Photos are not garbage-collected when their entry is deleted.
+
+## Releasing
+
+Releases are cut from a clean `main` with a checked-in notes file:
+
+```bash
+# Add docs/releases/<next version>.md first.
+tools/release.sh patch     # or minor / major / X.Y.Z
 ```
-GET    /healthz
-GET    /api/auth/status          POST /api/auth/register   POST /api/auth/login
-GET    /api/auth/me              POST /api/auth/logout
-GET    /api/entries              POST /api/entries         DELETE /api/entries/{id}
-GET    /api/sync?since=…         POST /api/sync
-GET    /api/baby                 PUT  /api/baby
-GET    /api/caregivers           POST /api/invites
-PUT    /api/photos/{id}          GET  /api/photos/{id}
-GET    /api/export.csv           DELETE /api/data
-```
+
+The script refuses to release without `docs/releases/<version>.md`, bumps the
+Tauri version, commits it, tags `v<version>`, and pushes. The tag starts the
+Android release workflow, which builds the universal APK and publishes it on
+GitHub.
+
+## Legacy server files
+
+The old central-server design is gone: there is no `crates/server`, no REST API,
+no account system and no Docker deployment for the app. `deploy/`, `docker/`,
+`docker-compose.yml` and `.env.example` are artifacts from that design and are not
+used by the current app.
 
 ## License
 
