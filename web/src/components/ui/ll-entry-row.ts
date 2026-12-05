@@ -16,12 +16,14 @@ export class LlEntryRow extends LLComponent {
     const title = esc(entryTitle(entry));
     const detail = entryDetail(entry);
     const note = entry.note ? `<small>“${esc(entry.note)}”</small>` : "";
-    const photo = entry.photo ? `<img data-eid="${esc(entry.id)}" alt="Diaper photo">` : "";
+    const photo = entry.photo
+      ? `<img data-eid="${esc(entry.id)}" alt="Photo from ${esc(hm(entry.occurred_at))}">`
+      : "";
     return `
-      <button class="row" type="button" data-id="${esc(entry.id)}">
+      <button class="row row-${esc(entry.kind)}" type="button" data-id="${esc(entry.id)}">
         <span class="tm">${hm(entry.occurred_at)}</span>
         <span class="em">${this.icon(entry)}</span>
-        <span><b>${title}</b>${detail ? `<small>${esc(detail)}</small>` : ""}${note}</span>
+        <span class="txt"><b>${title}</b>${detail ? `<small>${esc(detail)}</small>` : ""}${note}</span>
         ${photo}
       </button>
     `;

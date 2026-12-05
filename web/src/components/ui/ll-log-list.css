@@ -9,5 +9,37 @@ ll-log-list {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background:
+    linear-gradient(180deg, var(--sheen), transparent 42%),
+    var(--paper);
+}
+
+.log li {
+  min-width: 0;
+}
+
+/* Hairline separators keep the timeline calm; the row keeps the rounded
+   corners on the first and last entries for its hover fill and ripple. */
+.log li + li .row {
+  border-top: 1px solid var(--line);
+}
+
+.log .row {
+  border-radius: 0;
+  background: transparent;
+}
+
+.log li:first-child .row {
+  border-radius: 25px 25px 0 0;
+}
+
+.log li:last-child .row {
+  border-radius: 0 0 25px 25px;
+}
+
+.log li:only-child .row {
+  border-radius: 25px;
 }

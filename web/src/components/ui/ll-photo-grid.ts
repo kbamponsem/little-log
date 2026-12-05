@@ -1,9 +1,11 @@
+import moment from "moment";
 import { defineComponent, LLComponent } from "../../core/component";
 import { $ } from "../../core/dom";
 import { repo } from "../../data/store";
 import { LL } from "../../core/ui-store";
 import type { Entry } from "../../data/model";
 import { esc } from "../../format";
+import { ic } from "../../icons";
 import "./ll-photo-grid.css";
 
 /** A 3-up gallery of every entry with a photo. Taps emit `ll-open-entry`. */
@@ -19,7 +21,12 @@ export class LlPhotoGrid extends LLComponent {
 
   protected template(): string {
     if (!this.entries.length) {
-      return `<p class="empty" style="grid-column:1/-1">${esc(this.emptyMessage)}</p>`;
+      return `
+        <div class="photo-empty">
+          <span class="photo-empty-icon">${ic("camera", 22)}</span>
+          <p class="empty">${esc(this.emptyMessage)}</p>
+        </div>
+      `;
     }
     return `<div class="grid"></div>`;
   }
@@ -33,11 +40,8 @@ export class LlPhotoGrid extends LLComponent {
       button.className = "ph";
       button.type = "button";
       button.dataset.id = entry.id;
-      const label = new Date(entry.occurred_at).toLocaleDateString([], {
-        month: "short",
-        day: "numeric",
-      });
-      button.innerHTML = `<img data-eid="${esc(entry.id)}" alt="Diaper photo"><small>${esc(label)}</small>`;
+      const label = moment(entry.occurred_at).format("LT");
+      button.innerHTML = `<img data-eid="${esc(entry.id)}" alt="Photo from ${esc(label)}" loading="lazy"><small>${esc(label)}</small>`;
       button.addEventListener("click", () => this.emit(LL.openEntry, { id: entry.id }));
       grid.append(button);
     }

@@ -1,19 +1,115 @@
 /* History screen layout. */
 
-.daynav {
+.history-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 10px 0 14px;
+  gap: 12px;
 }
 
-.daynav b {
-  font-family: var(--disp);
-  font-weight: 400;
-  font-size: 26px;
+.history-head h1 {
+  margin: 6px 0 4px;
+}
+
+.today-jump {
+  all: unset;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    transform var(--dur-press) var(--ease-standard);
+}
+
+.today-jump:active {
+  transform: scale(0.97);
+}
+
+.today-jump:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Filters stay on one line and scroll horizontally, edge to edge, instead of
+   wrapping into a second heavy row. The negative margin lets the row run into
+   the screen gutter while the chips still line up with the content. */
+ll-history ll-chip-group .chips {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 4px var(--gutter) 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+ll-history ll-chip-group .chips::-webkit-scrollbar {
+  display: none;
+}
+
+ll-history ll-chip-group .chip {
+  flex: none;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-width: 0;
+  font-size: 14px;
+  gap: 6px;
 }
 
 /* The timeline sits below the filter chips. */
 .history-log {
-  margin-top: 14px;
+  margin-top: 12px;
+}
+
+/* A quiet, deliberate empty panel rather than a lonely line of text. */
+.history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 32px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 26px;
+  text-align: center;
+}
+
+.history-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.history-empty b {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.history-empty small {
+  max-width: 30ch;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.62;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-jump {
+    transition: none;
+  }
 }
