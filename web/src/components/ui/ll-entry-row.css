@@ -1,4 +1,4 @@
-/* <ll-entry-row> — one timeline row. */
+/* <ll-entry-row> — one row in the timeline. */
 
 ll-entry-row {
   display: contents;
@@ -8,10 +8,11 @@ ll-entry-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
+  min-height: 64px;
   padding: 12px 14px;
   border-radius: 20px;
-  background: var(--paper);
+  background: transparent;
+  transition: background-color var(--dur-quick) var(--ease-standard);
 }
 
 button.row {
@@ -23,26 +24,80 @@ button.row {
   cursor: pointer;
 }
 
-.row .tm {
-  min-width: 52px;
-  font-weight: 600;
+button.row:hover {
+  background: var(--chip);
 }
 
+/* Muted, tabular time keeps the column steady from 6:00 to 18:00. */
+.row .tm {
+  flex: none;
+  min-width: 52px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  opacity: 0.58;
+}
+
+/* A tinted badge per kind replaces the bare icon, so entries scan by colour. */
 .row .em {
-  display: flex;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--chip);
   font-size: 26px;
+}
+
+.row-feed .em {
+  background: color-mix(in srgb, var(--feed) 34%, var(--paper));
+}
+
+.row-sleep .em {
+  background: color-mix(in srgb, var(--sleep) 34%, var(--paper));
+}
+
+.row-diaper .em {
+  background: color-mix(in srgb, var(--diaper) 34%, var(--paper));
+}
+
+.row-mood .em {
+  background: color-mix(in srgb, var(--mood) 34%, var(--paper));
+}
+
+.row .txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.row .txt b {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .row small {
   display: block;
-  opacity: 0.75;
-  font-size: 14px;
+  margin-top: 2px;
+  opacity: 0.66;
+  font-size: 13.5px;
+  line-height: 1.35;
 }
 
 .row img {
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 48px;
+  height: 48px;
   margin-left: auto;
-  border-radius: 12px;
+  border-radius: 14px;
   object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
 }
