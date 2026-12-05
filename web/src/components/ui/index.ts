@@ -7,12 +7,12 @@
  * which screen happens to be reachable first.
  */
 import "./ll-amount-picker";
-import "./ll-bar-chart";
 import "./ll-button";
 import "./ll-card";
 import "./ll-caregiver-row";
 import "./ll-chip";
 import "./ll-chip-group";
+import "./ll-chart";
 import "./ll-day-nav";
 import "./ll-entry-row";
 import "./ll-field";
@@ -26,9 +26,9 @@ import "./ll-tabs";
 import "./ll-tile";
 
 export type { LlAmountPicker } from "./ll-amount-picker";
-export type { LlBarChart } from "./ll-bar-chart";
 export type { LlButton } from "./ll-button";
 export type { LlCard } from "./ll-card";
+export type { ChartConfig, ChartPoint, ChartType, LlChart } from "./ll-chart";
 export type { LlChip } from "./ll-chip";
 export type { ChipGroupConfig, LlChipGroup } from "./ll-chip-group";
 export type { LlDayNav } from "./ll-day-nav";

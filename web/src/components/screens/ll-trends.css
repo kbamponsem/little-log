@@ -1,5 +1,118 @@
 /* Trends screen layout. */
 
+/* The line of context above the range control: the window summary on the
+   left, the bar/line switch on the right. */
+.trend-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.trend-toolbar .sub {
+  margin: 0;
+}
+
+.type-switch {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.type-tab {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.6;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    opacity var(--dur-quick) var(--ease-standard);
+}
+
+.type-tab .ic {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.type-tab[aria-selected="true"] {
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  opacity: 1;
+}
+
+.type-tab:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A segmented control for the look-back window, in the shadcn tabs idiom:
+   a muted track with the selected segment filled. */
+.range-switch {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.range-tab {
+  all: unset;
+  box-sizing: border-box;
+  padding: 9px 6px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.64;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    opacity var(--dur-quick) var(--ease-standard);
+}
+
+.range-tab[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 1;
+}
+
+.range-tab:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .range-tab,
+  .type-tab {
+    transition: none;
+  }
+}
+
 .trend-cards {
   display: grid;
   gap: 14px;

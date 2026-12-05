@@ -23,6 +23,7 @@
   --line: color-mix(in srgb, var(--ink) 13%, transparent);
   --sheen: rgb(255 255 255 / 0.34);
   --shadow-soft: 0 14px 34px rgb(0 0 0 / 0.16);
+  --shadow-tip: 0 12px 30px rgb(0 0 0 / 0.16);
   --bg-glow: color-mix(in srgb, var(--mood) 18%, transparent);
 
   --disp: 'Caprasimo', 'Cooper Black', Georgia, serif;
@@ -72,6 +73,7 @@
     --onink: #0f2418;
     --sheen: rgb(255 255 255 / 0.12);
     --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.38);
+    --shadow-tip: 0 16px 38px rgb(0 0 0 / 0.42);
     --bg-glow: color-mix(in srgb, var(--mood) 11%, transparent);
   }
 }
@@ -89,6 +91,7 @@
   --onink: #0f2418;
   --sheen: rgb(255 255 255 / 0.12);
   --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.38);
+  --shadow-tip: 0 16px 38px rgb(0 0 0 / 0.42);
   --bg-glow: color-mix(in srgb, var(--mood) 11%, transparent);
 }
 
