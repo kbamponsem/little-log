@@ -230,7 +230,8 @@ pub fn switch_feed_side(paths: &WidgetPaths, entry_id: &str) -> Result<bool> {
     next_feed.feed.kind = Some(next);
     next_feed.caregiver_id = entry.caregiver_id;
     next_feed.updated_at = now;
-    repo.record_new_entry(&key, &mut clock, &next_feed)?;
+    // The other half is the new live session, so it stays local until stopped.
+    repo.save_local_entry(&next_feed)?;
     Ok(true)
 }
 
@@ -499,7 +500,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stop_from_the_notification_authors_an_edit() {
+    fn a_stop_from_the_notification_authors_the_finished_feed() {
         let root = std::env::temp_dir().join(format!("little-log-feed-timer-{}", now_millis()));
         let paths = WidgetPaths::new(&root);
         let started_at = now_millis() - 5 * 60_000;
@@ -508,13 +509,11 @@ mod tests {
         {
             let repo = paths.open_repo().unwrap();
             let baby_id = repo.ensure_baby("Baby").unwrap().id;
-            let key = repo.device_key().unwrap();
-            let mut clock = repo.clock(key.id()).unwrap();
 
             let mut feed = Entry::new(EntryKind::Feed, started_at);
             feed.baby_id = baby_id;
             feed.feed.kind = Some(FeedKind::BreastLeft);
-            feed_id = repo.record_new_entry(&key, &mut clock, &feed).unwrap().id;
+            feed_id = repo.save_local_entry(&feed).unwrap().id;
         }
 
         assert_eq!(running_feed_start(&paths).unwrap(), Some(started_at));
@@ -527,9 +526,12 @@ mod tests {
         let repo = paths.open_repo().unwrap();
         assert!(repo.running_feed().unwrap().is_none());
         let events = repo.log().for_entry(&feed_id).unwrap();
-        assert_eq!(events.len(), 2, "start and stop are separate events");
+        assert_eq!(
+            events.len(),
+            1,
+            "the finish is the first event for a local draft"
+        );
         assert_eq!(events[0].kind, EventKind::Create);
-        assert_eq!(events[1].kind, EventKind::Edit);
         assert!(repo.entry(&feed_id).unwrap().unwrap().ended_at.is_some());
 
         let _ = std::fs::remove_dir_all(&root);
@@ -544,12 +546,10 @@ mod tests {
         {
             let repo = paths.open_repo().unwrap();
             let baby_id = repo.ensure_baby("Ada").unwrap().id;
-            let key = repo.device_key().unwrap();
-            let mut clock = repo.clock(key.id()).unwrap();
             let mut feed = Entry::new(EntryKind::Feed, started_at);
             feed.baby_id = baby_id;
             feed.feed.kind = Some(FeedKind::BreastLeft);
-            repo.record_new_entry(&key, &mut clock, &feed).unwrap();
+            repo.save_local_entry(&feed).unwrap();
         }
 
         let json = active_timers_json(&paths).unwrap();
@@ -574,13 +574,11 @@ mod tests {
         {
             let repo = paths.open_repo().unwrap();
             baby_id = repo.ensure_baby("Ada").unwrap().id.unwrap();
-            let key = repo.device_key().unwrap();
-            let mut clock = repo.clock(key.id()).unwrap();
             let mut feed = Entry::new(EntryKind::Feed, started_at);
             feed.baby_id = Some(baby_id.clone());
             feed.feed.kind = Some(FeedKind::BreastLeft);
             feed.note = Some("Left first".into());
-            first_id = repo.record_new_entry(&key, &mut clock, &feed).unwrap().id;
+            first_id = repo.save_local_entry(&feed).unwrap().id;
         }
 
         assert!(switch_feed_side(&paths, &first_id).unwrap());
@@ -594,8 +592,8 @@ mod tests {
         assert_eq!(first.duration_ms(switched_at), switched_at - started_at);
         assert_eq!(
             repo.log().for_entry(&first_id).unwrap().len(),
-            2,
-            "start and close are the first half's events"
+            1,
+            "closing the local draft is the first half's first event"
         );
 
         let second = repo
@@ -612,8 +610,8 @@ mod tests {
         assert_eq!(second.note, None, "the first half's note is not duplicated");
         assert_eq!(
             repo.log().for_entry(&second.id).unwrap().len(),
-            1,
-            "the second half starts with a create event"
+            0,
+            "the second half is still a local draft"
         );
 
         // The notification follows the new open entry.
@@ -631,6 +629,12 @@ mod tests {
             third.occurred_at,
             repo.entry(&second.id).unwrap().unwrap().ended_at.unwrap()
         );
+        assert_eq!(
+            repo.log().for_entry(&second.id).unwrap().len(),
+            1,
+            "closing the second half publishes its finished event"
+        );
+        assert_eq!(repo.log().for_entry(&third.id).unwrap().len(), 0);
         assert_eq!(repo.count_entries().unwrap(), 3, "one row per half");
 
         // A bottle has no side to switch, and sleep is not a feed.
@@ -649,18 +653,16 @@ mod tests {
         {
             let repo = paths.open_repo().unwrap();
             let baby_id = repo.ensure_baby("Ada").unwrap().id;
-            let key = repo.device_key().unwrap();
-            let mut clock = repo.clock(key.id()).unwrap();
 
             let mut first = Entry::new(EntryKind::Feed, now_millis() - 10 * 60_000);
             first.baby_id = baby_id.clone();
             first.feed.kind = Some(FeedKind::BreastLeft);
-            older = repo.record_new_entry(&key, &mut clock, &first).unwrap().id;
+            older = repo.save_local_entry(&first).unwrap().id;
 
             let mut second = Entry::new(EntryKind::Feed, now_millis() - 2 * 60_000);
             second.baby_id = baby_id;
             second.feed.kind = Some(FeedKind::BreastRight);
-            newer = repo.record_new_entry(&key, &mut clock, &second).unwrap().id;
+            newer = repo.save_local_entry(&second).unwrap().id;
         }
 
         // The stale notification for the older start must not stop the newer
@@ -679,7 +681,7 @@ mod tests {
     }
 
     #[test]
-    fn a_wake_from_the_notification_authors_an_edit() {
+    fn a_wake_from_the_notification_authors_the_finished_sleep() {
         let root = std::env::temp_dir().join(format!("little-log-sleep-timer-{}", now_millis()));
         let paths = WidgetPaths::new(&root);
         let started_at = now_millis() - 42 * 60_000;
@@ -688,12 +690,10 @@ mod tests {
         {
             let repo = paths.open_repo().unwrap();
             let baby_id = repo.ensure_baby("Baby").unwrap().id;
-            let key = repo.device_key().unwrap();
-            let mut clock = repo.clock(key.id()).unwrap();
 
             let mut sleep = Entry::new(EntryKind::Sleep, started_at);
             sleep.baby_id = baby_id;
-            sleep_id = repo.record_new_entry(&key, &mut clock, &sleep).unwrap().id;
+            sleep_id = repo.save_local_entry(&sleep).unwrap().id;
         }
 
         assert_eq!(running_sleep_start(&paths).unwrap(), Some(started_at));
@@ -706,9 +706,12 @@ mod tests {
         let repo = paths.open_repo().unwrap();
         assert!(repo.running_sleep().unwrap().is_none());
         let events = repo.log().for_entry(&sleep_id).unwrap();
-        assert_eq!(events.len(), 2, "start and wake are separate events");
+        assert_eq!(
+            events.len(),
+            1,
+            "the wake is the first event for a local draft"
+        );
         assert_eq!(events[0].kind, EventKind::Create);
-        assert_eq!(events[1].kind, EventKind::Edit);
         assert!(repo.entry(&sleep_id).unwrap().unwrap().ended_at.is_some());
 
         let _ = std::fs::remove_dir_all(&root);
@@ -724,11 +727,9 @@ mod tests {
         {
             let repo = paths.open_repo().unwrap();
             let baby_id = repo.ensure_baby("Baby").unwrap().id;
-            let key = repo.device_key().unwrap();
-            let mut clock = repo.clock(key.id()).unwrap();
             let mut sleep = Entry::new(EntryKind::Sleep, before);
             sleep.baby_id = baby_id;
-            sleep_id = repo.record_new_entry(&key, &mut clock, &sleep).unwrap().id;
+            sleep_id = repo.save_local_entry(&sleep).unwrap().id;
         }
 
         assert!(stop_timer_entry(&paths, &sleep_id).unwrap());

@@ -462,6 +462,78 @@ mod tests {
     }
 
     #[test]
+    fn migration_pins_existing_event_backed_open_sessions_shut() {
+        let dir = std::env::temp_dir().join(format!(
+            "little-log-legacy-open-{}-{}",
+            std::process::id(),
+            crate::validate::now_millis()
+        ));
+        let database = dir.join("little-log.sqlite3");
+        let feed_id;
+        let sleep_id;
+
+        {
+            let repo = Repo::open(&database).unwrap();
+            let key = repo.device_key().unwrap();
+            let mut clock = repo.clock(key.id()).unwrap();
+            let baby = repo
+                .create_baby(&key, &mut clock, "Ada", "2026-02-14")
+                .unwrap();
+            let baby_id = baby.id.unwrap();
+            let group = repo.group_key(&baby_id).unwrap().unwrap();
+
+            let mut feed = Entry::new(crate::model::EntryKind::Feed, 1_700_000_000_000);
+            feed.baby_id = Some(baby_id.clone());
+            feed.feed.kind = Some(crate::model::FeedKind::BreastLeft);
+            feed.feed.amount = Some(5);
+            feed.feed.amount_unit = Some(crate::model::AmountUnit::Minutes);
+            feed_id = feed.id.clone();
+            repo.force_entry(&feed).unwrap();
+
+            let mut sleep = Entry::new(crate::model::EntryKind::Sleep, 1_700_000_100_000);
+            sleep.baby_id = Some(baby_id.clone());
+            sleep_id = sleep.id.clone();
+            repo.force_entry(&sleep).unwrap();
+
+            for (entry, kind, at) in [
+                (&feed, crate::model::EventKind::Create, 1_700_000_000_000),
+                (
+                    &sleep,
+                    crate::model::EventKind::SleepStart,
+                    1_700_000_100_000,
+                ),
+            ] {
+                let event = Event::seal(
+                    &key,
+                    &group,
+                    &baby_id,
+                    &entry.id,
+                    kind,
+                    crate::clock::Hlc::new(at, 0, key.id()),
+                    &crate::payload::EntryPayload::of(entry).to_bytes().unwrap(),
+                )
+                .unwrap();
+                repo.log().insert(&event).unwrap();
+            }
+
+            // Pretend this database was written by the schema before the repair.
+            repo.connection()
+                .execute_batch("PRAGMA user_version = 13;")
+                .unwrap();
+        }
+
+        let repo = Repo::open(&database).unwrap();
+        let feed = repo.entry(&feed_id).unwrap().unwrap();
+        let sleep = repo.entry(&sleep_id).unwrap().unwrap();
+        assert_eq!(feed.ended_at, Some(1_700_000_000_000 + 5 * 60_000));
+        assert_eq!(sleep.ended_at, Some(1_700_000_100_001));
+        assert!(repo.running_feed().unwrap().is_none());
+        assert!(repo.running_sleep().unwrap().is_none());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_local_draft_can_be_discarded_but_not_an_entry_with_events() {
         let mut device = Device::new();
         let baby = device.create("Ada");

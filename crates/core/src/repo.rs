@@ -22,7 +22,7 @@ use crate::sync::{self, Cursor};
 use crate::validate::now_millis;
 
 /// Bumped whenever the schema below changes; see [`Repo::migrate`].
-pub const SCHEMA_VERSION: i64 = 13;
+pub const SCHEMA_VERSION: i64 = 14;
 
 const ENTRY_COLUMNS: &str = "id, baby_id, kind, occurred_at, ended_at, feed_kind, amount, \
      amount_unit, diaper_type, pee_shade, pee_amount, poop_color, consistency, poop_amount, \
@@ -254,6 +254,23 @@ UPDATE entries
  WHERE kind = 'feed' AND ended_at = occurred_at;
 "#;
 
+/// Open feed and sleep rows that already have events are leftovers from before
+/// live sessions became local drafts. Pin them shut so they cannot be mistaken
+/// for running timers; the same rule applies to events that arrive later in
+/// `projection::resolve`.
+const SCHEMA_V14: &str = r#"
+UPDATE entries
+   SET ended_at = occurred_at + CASE
+     WHEN kind = 'feed' AND amount_unit = 'min' AND amount > 0 THEN amount * 60000
+     WHEN kind = 'feed' THEN 600000
+     ELSE 1
+   END
+ WHERE kind IN ('feed', 'sleep')
+   AND ended_at IS NULL
+   AND deleted = 0
+   AND EXISTS (SELECT 1 FROM events e WHERE e.entry_id = entries.id);
+"#;
+
 /// An invite link waiting to be redeemed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Invite {
@@ -376,6 +393,9 @@ impl Repo {
         }
         if version < 13 {
             self.conn.execute_batch(SCHEMA_V13)?;
+        }
+        if version < 14 {
+            self.conn.execute_batch(SCHEMA_V14)?;
         }
         if version < SCHEMA_VERSION {
             self.conn
