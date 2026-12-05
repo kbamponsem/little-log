@@ -10,6 +10,8 @@ Use `moment` for all date/time parsing, formatting, comparison, and arithmetic i
 
 ## Mobile testing
 
+For UI work that does not need system access (device APIs, native plugins, filesystem, networking, replication, or sync), use the browser MCP (`browser` tool) against the web dev server (`cd web && npm run dev`) instead of the Android emulator. The browser loop is much faster for layout, styling, and component behavior; drop to the emulator only when the feature touches native or multi-device behavior.
+
 For mobile features that involve replication, sync, or more than one device, run the behavior end to end on two Android emulators before calling it done. Unit tests and a single-device build are not enough evidence for multi-device behavior.
 
 <!-- BACKLOG.MD GUIDELINES START -->
