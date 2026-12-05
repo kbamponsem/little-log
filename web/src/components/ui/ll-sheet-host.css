@@ -90,19 +90,15 @@ ll-sheet-host {
   padding-right: 56px;
 }
 
-/* Close affordance. */
+/* Close affordance: a Lucide X centred in the same 56px row as the title. */
 .x {
   all: unset;
   box-sizing: border-box;
   float: right;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 56px;
-  min-height: 56px;
-  padding: 0 10px;
-  font-size: 30px;
-  line-height: 1;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
   cursor: pointer;
 }
 

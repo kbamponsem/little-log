@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
 import { ageStr, esc } from "../../format";
 import type { Baby } from "../../data/model";
@@ -25,7 +25,7 @@ export class LlBabiesSheet extends LLSheet {
       : `<p class="note">No children yet.</p>`;
 
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Who are you logging for?</h3>
       <div class="babies">${rows}</div>
       <button class="add-baby" type="button" data-action="add">+ Add baby</button>

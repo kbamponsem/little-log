@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
 
 /**
@@ -16,7 +16,7 @@ export class LlAddBabySheet extends LLSheet {
 
   protected template(): string {
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Add a baby</h3>
       <ll-field name="name" label="Name" placeholder="Name"></ll-field>
       <ll-field name="born" label="Birthday" type="date"></ll-field>

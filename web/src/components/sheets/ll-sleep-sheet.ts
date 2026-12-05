@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import { SLEEP_LOCATIONS, WAKE_MOODS, newEntry } from "../../data/model";
 import type { SleepLocation, WakeMood } from "../../data/model";
 import { capNow, setT, tv } from "../../format";
@@ -18,7 +18,7 @@ export class LlSleepSheet extends LLSheet {
     const started = live ? live.occurred_at : Date.now() - HALF_HOUR;
     const title = live ? "Baby woke up" : "Log a past nap";
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>${title}</h3>
       <div class="two">
         <ll-field name="from" label="Fell asleep" type="time" value="${tv(started)}"></ll-field>

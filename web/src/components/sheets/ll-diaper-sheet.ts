@@ -1,5 +1,5 @@
 import { defineComponent } from "../../core/component";
-import { LLSheet } from "../../core/sheet";
+import { closeButton, LLSheet } from "../../core/sheet";
 import {
   AMOUNTS,
   CONSISTENCIES,
@@ -24,7 +24,7 @@ export class LlDiaperSheet extends LLSheet {
 
   protected template(): string {
     return `
-      <button class="x" type="button" data-action="close" aria-label="Close">×</button>
+      ${closeButton()}
       <h3>Diaper change</h3>
       <ll-chip-group data-role="type"></ll-chip-group>
       <div data-role="pee">
