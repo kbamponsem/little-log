@@ -11,6 +11,7 @@ const HALF_HOUR = 30 * 60 * 1000;
 export class LlSleepSheet extends LLSheet {
   private location: SleepLocation | null = null;
   private mood: WakeMood | null = null;
+  private cancelArmed = false;
 
   protected template(): string {
     const live = this.store.runningSleep();
@@ -30,6 +31,12 @@ export class LlSleepSheet extends LLSheet {
       <ll-field name="note" label="Notes" multiline></ll-field>
       <p class="err" hidden></p>
       <button class="go" type="button" data-action="save">Save nap</button>
+      ${
+        live
+          ? `<button class="del" type="button" data-action="cancel">Cancel sleep</button>
+             <p class="note">Started by accident? Cancel removes the running sleep without saving a nap.</p>`
+          : ""
+      }
     `;
   }
 
@@ -50,6 +57,7 @@ export class LlSleepSheet extends LLSheet {
         .action;
       if (action === "close") this.close();
       if (action === "save") void this.save();
+      if (action === "cancel") void this.cancel();
     });
 
     this.addEventListener("ll-change", (event) => {
@@ -58,6 +66,38 @@ export class LlSleepSheet extends LLSheet {
       if (role === "location") this.location = value as SleepLocation | null;
       if (role === "mood") this.mood = value as WakeMood | null;
     });
+  }
+
+  /**
+   * Throw away the running sleep.
+   *
+   * A live sleep is a local draft, so this deletes the row and its timer
+   * without authoring an event. An older sleep that is already in the log
+   * falls back to the normal delete path.
+   */
+  private async cancel(): Promise<void> {
+    this.error(null);
+    const live = this.store.runningSleep();
+    if (!live) {
+      this.close();
+      return;
+    }
+
+    const button = this.querySelector<HTMLButtonElement>("[data-action='cancel']");
+    if (!this.cancelArmed) {
+      this.cancelArmed = true;
+      if (button) button.textContent = "Tap again to cancel";
+      return;
+    }
+
+    try {
+      await this.store.deleteEntry(live.id);
+      this.close();
+    } catch (error) {
+      this.cancelArmed = false;
+      if (button) button.textContent = "Cancel sleep";
+      this.error(this.message(error));
+    }
   }
 
   private async save(): Promise<void> {
