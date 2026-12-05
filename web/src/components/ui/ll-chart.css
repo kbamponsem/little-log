@@ -1,0 +1,180 @@
+/* <ll-chart> — a card with a shadcn-inspired bar or line chart. */
+
+ll-chart {
+  display: block;
+}
+
+.chart-card {
+  padding-bottom: 10px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-head .ch {
+  margin-bottom: 2px;
+}
+
+.chart-sub {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.66;
+}
+
+.chart-plot {
+  position: relative;
+  width: 100%;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.chart-axis-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--ink);
+  fill-opacity: 0.56;
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.chart-empty {
+  fill: var(--ink);
+  fill-opacity: 0.45;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Bars grow out of the baseline the first time the card is drawn. */
+.chart-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chart-bar-grow 360ms var(--ease-emphasized) both;
+  opacity: 0.94;
+  transition: opacity var(--dur-quick) var(--ease-standard);
+}
+
+.chart-bar:hover,
+.chart-bar.is-active {
+  opacity: 1;
+}
+
+@keyframes chart-bar-grow {
+  from {
+    transform: scaleY(0.02);
+    opacity: 0;
+  }
+}
+
+/* The line fades in and the area breathes behind it. */
+.chart-area,
+.chart-line,
+.chart-dot {
+  animation: chart-series-in 420ms var(--ease-emphasized) both;
+}
+
+@keyframes chart-series-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A hovered bucket gets a vertical guide; a line chart also gets a focus dot
+   where the line and the guide meet. */
+.chart-guide,
+.chart-focus {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-quick) var(--ease-standard);
+}
+
+.chart-guide.is-active,
+.chart-focus.is-active {
+  opacity: 1;
+}
+
+.chart-guide {
+  stroke: var(--ink);
+  stroke-opacity: 0.22;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+/* The tooltip is HTML over the SVG so it can keep the card radius, hairline
+   border and soft shadow that a pure-SVG tooltip cannot carry. */
+.chart-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  min-width: 112px;
+  padding: 9px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow-tip);
+  pointer-events: none;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.chart-tip-title {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.62;
+}
+
+.chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chart-tip-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+}
+
+.chart-tip-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.62;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-bar,
+  .chart-area,
+  .chart-line,
+  .chart-dot {
+    animation: none;
+    transition: none;
+  }
+}
