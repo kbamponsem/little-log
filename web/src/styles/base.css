@@ -50,8 +50,8 @@ ll-settings {
   display: block;
   max-width: var(--content);
   margin: 0 auto;
-  /* No top padding: a screen starts at the top of the shell, and the shell
-     already clears the status bar. The bottom padding is the room the floating
+  /* Welcome and Settings start at the top of the shell; the tab screens add
+     their own top clearance below. The bottom padding is the room the floating
      bar needs, so content can scroll under it and still end above it. */
   padding: 0 var(--gutter) var(--tabbar-room);
   overflow-y: auto;
@@ -60,13 +60,15 @@ ll-settings {
 }
 
 /* Screens fill the shell; the bar floats over their last band of padding
-   rather than reserving a strip of the viewport for itself. */
+   rather than reserving a strip of the viewport for itself. The top padding
+   keeps each tab screen's header clear of the status bar. */
 main,
 ll-today,
 ll-history,
 ll-trends,
 ll-baby {
   bottom: 0;
+  padding-top: 12px;
 }
 
 /* Reading-width forms and lists look stretched at 1040px, so the settings

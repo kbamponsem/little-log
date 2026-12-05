@@ -7,7 +7,7 @@
    Items follow the M3 "horizontal" configuration: at rest a destination is its
    icon alone; selecting one grows a pill out from behind the icon and reveals
    the label beside it, so icon and text sit side by side inside the indicator.
-   The indicator is 40dp tall and hugs the icon, the 4dp gap and the label.
+   The indicator is 34dp tall and hugs the icon, the 4dp gap and the label.
 
    The colours are the app's own — dynamic colour needs the platform bridge,
    which this build does not have yet — so the indicator is the tonal `--chip`
@@ -17,7 +17,7 @@ ll-tabs {
   /* Tab geometry. The bar's height follows the tab, and the inset is the
      space the tab body keeps from the edge on every side, so the selected
      pill never touches it. */
-  --tab-body-height: 40px;
+  --tab-body-height: 34px;
   --tab-border: 2px;
   --tab-inset: 8px;
   --tab-height: calc(var(--tab-body-height) + 2 * var(--tab-inset));
@@ -77,9 +77,9 @@ ll-tabs {
   display: flex;
   align-items: center;
   height: var(--tab-body-height);
-  /* Leading and trailing space inside the pill; symmetric, so an icon with no
-     label stays centred. */
-  padding: 0 5px;
+  /* Leading and trailing space inside the pill. Wider than the vertical space,
+     so the shorter pill still gives the icon and label room to breathe. */
+  padding: 0 10px;
   border-radius: 999px;
 }
 
