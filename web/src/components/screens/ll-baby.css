@@ -26,7 +26,7 @@
   border-radius: 50%;
   overflow: hidden;
   background:
-    linear-gradient(150deg, var(--sheen), transparent 60%),
+    var(--sheen-image),
     var(--feed);
   color: var(--on);
   font-family: var(--disp);

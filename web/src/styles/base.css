@@ -19,7 +19,7 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   background:
-    radial-gradient(120% 55% at 50% -12%, var(--bg-glow), transparent 70%),
+    var(--bg-image),
     var(--bg);
   color: var(--ink);
   font-family: var(--body);

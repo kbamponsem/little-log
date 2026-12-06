@@ -19,6 +19,13 @@ export interface ChartPoint {
   detail?: string;
 }
 
+/** A segmented switch in the chart header, e.g. Bottle / Nursing. */
+export interface ChartToggle {
+  id: string;
+  label: string;
+  active: boolean;
+}
+
 export interface ChartConfig {
   title: string;
   icon: string;
@@ -29,6 +36,12 @@ export interface ChartConfig {
   color: string;
   /** Bars read individual buckets; a line reads the shape between them. */
   type?: ChartType;
+  /** Unit shown above the y-axis, e.g. "min" or "ml". */
+  yUnit?: string;
+  /** Optional header switch; the component emits `ll-toggle` when one is picked. */
+  toggles?: ChartToggle[];
+  /** Accessible name for the toggle group. */
+  toggleLabel?: string;
 }
 
 const CHART_HEIGHT = 172;
@@ -42,9 +55,6 @@ interface Geometry {
   height: number;
   max: number;
 }
-
-/** Unique gradient ids, so two charts on one screen cannot collide. */
-let chartSerial = 0;
 
 /**
  * A card with a bar or line chart in the shadcn/ui style: muted dashed
@@ -74,7 +84,19 @@ export class LlChart extends LLComponent {
   }
 
   protected template(): string {
-    const { title, icon, subtitle } = this.config;
+    const { title, icon, subtitle, toggles, toggleLabel } = this.config;
+    const switcher = toggles?.length
+      ? `<div class="chart-toggle" data-role="toggles" role="tablist" aria-label="${esc(
+          toggleLabel ?? "Measure",
+        )}">${toggles
+          .map(
+            (toggle) =>
+              `<button class="chart-toggle-tab" type="button" role="tab" aria-selected="${
+                toggle.active
+              }" data-toggle="${esc(toggle.id)}">${esc(toggle.label)}</button>`,
+          )
+          .join("")}</div>`
+      : "";
     return `
       <section class="card chart-card">
         <header class="chart-head">
@@ -82,6 +104,7 @@ export class LlChart extends LLComponent {
             <h2 class="ch">${icon ? ic(icon, 22) : ""}${esc(title)}</h2>
             ${subtitle ? `<p class="chart-sub">${esc(subtitle)}</p>` : ""}
           </div>
+          ${switcher}
         </header>
         <div class="chart-plot" data-role="plot"></div>
       </section>
@@ -89,6 +112,7 @@ export class LlChart extends LLComponent {
   }
 
   protected mount(): void {
+    this.bindToggles();
     const plot = this.$('[data-role="plot"]');
     if (!plot) return;
     this.draw(plot);
@@ -116,19 +140,27 @@ export class LlChart extends LLComponent {
     this.width = width;
     if (width < 60) return;
 
-    const { points, color, title, subtitle, type = "bar" } = this.config;
+    const { points, color, title, subtitle, type = "bar", yUnit } = this.config;
     const n = points.length;
     if (!n) return;
 
+    // The unit gets its own line above the top tick, so the plot grows to keep
+    // the same drawing height instead of squeezing the chart.
+    const chartHeight = yUnit ? CHART_HEIGHT + 16 : CHART_HEIGHT;
+    const top = yUnit ? PAD.top + 16 : PAD.top;
     const plotW = width - PAD.left - PAD.right;
-    const plotH = CHART_HEIGHT - PAD.top - PAD.bottom;
-    const bottom = PAD.top + plotH;
+    const plotH = chartHeight - top - PAD.bottom;
+    const bottom = top + plotH;
     const { max, ticks, step } = niceScale(Math.max(...points.map((point) => point.value), 0));
     const yOf = (value: number): number => bottom - (value / max) * plotH;
 
     const slot = plotW / n;
     const allZero = points.every((point) => point.value === 0);
     const centerX = (index: number): number => PAD.left + slot * index + slot / 2;
+
+    const unitLabel = yUnit
+      ? `<text class="chart-axis-unit" x="${PAD.left - 8}" y="${top - 8}" text-anchor="end">${esc(yUnit)}</text>`
+      : "";
 
     const grid = ticks
       .map((tick) => {
@@ -151,7 +183,7 @@ export class LlChart extends LLComponent {
         const last = index === n - 1;
         const x = first ? PAD.left : last ? width - PAD.right : centerX(index);
         const anchor = first ? "start" : last ? "end" : "middle";
-        return `<text class="chart-tick" x="${x}" y="${CHART_HEIGHT - 5}" text-anchor="${anchor}">${esc(point.label)}</text>`;
+        return `<text class="chart-tick" x="${x}" y="${chartHeight - 5}" text-anchor="${anchor}">${esc(point.label)}</text>`;
       })
       .join("");
 
@@ -177,28 +209,40 @@ export class LlChart extends LLComponent {
         : "";
 
     const empty = allZero
-      ? `<text class="chart-empty" x="${PAD.left + plotW / 2}" y="${PAD.top + plotH / 2}" text-anchor="middle">No data in this range</text>`
+      ? `<text class="chart-empty" x="${PAD.left + plotW / 2}" y="${top + plotH / 2}" text-anchor="middle">No data in this range</text>`
       : "";
 
     plot.innerHTML = `
-      <svg class="chart-svg" viewBox="0 0 ${width} ${CHART_HEIGHT}" role="img" aria-label="${esc(
+      <svg class="chart-svg" viewBox="0 0 ${width} ${chartHeight}" role="img" aria-label="${esc(
         `${title}${subtitle ? `. ${subtitle}` : ""}`,
       )}">
         ${grid}
         <line class="chart-axis-line" x1="${PAD.left}" x2="${width - PAD.right}" y1="${bottom}" y2="${bottom}"/>
+        ${unitLabel}
         ${yLabels}
         ${xLabels}
         ${bars}
         ${series}
         ${empty}
-        <line class="chart-guide" data-role="guide" y1="${PAD.top}" y2="${bottom}"/>
+        <line class="chart-guide" data-role="guide" y1="${top}" y2="${bottom}"/>
         <circle class="chart-focus" data-role="focus" r="5" fill="var(--paper)" stroke="${esc(
           lineColor(color),
         )}" stroke-width="2.5"/>
       </svg>
       <div class="chart-tip" data-role="tip" hidden></div>
     `;
-    this.geometry = { left: PAD.left, slot, count: n, top: PAD.top, height: plotH, max };
+    this.geometry = { left: PAD.left, slot, count: n, top, height: plotH, max };
+  }
+
+  /** A toggle is a request to the parent; the parent owns which series is active. */
+  private bindToggles(): void {
+    const switcher = this.$('[data-role="toggles"]');
+    this.on(switcher, "click", (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLElement>("[data-toggle]");
+      if (!button || button.getAttribute("aria-selected") === "true") return;
+      const id = button.dataset.toggle;
+      if (id) this.emit("ll-toggle", { id });
+    });
   }
 
   private bindTooltip(plot: HTMLElement): void {
@@ -299,7 +343,6 @@ function lineSeries(
   const coords = points.map((point, index) => ({ x: centerX(index), y: yOf(point.value) }));
   const line = smoothPath(coords);
   const area = `${line} L${coords[coords.length - 1].x},${bottom} L${coords[0].x},${bottom} Z`;
-  const gradientId = `chart-gradient-${++chartSerial}`;
   const dots =
     count <= 14
       ? coords
@@ -313,13 +356,7 @@ function lineSeries(
       : "";
 
   return `
-    <defs>
-      <linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${esc(color)}" stop-opacity="0.26"/>
-        <stop offset="100%" stop-color="${esc(color)}" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <path class="chart-area" fill="url(#${gradientId})" d="${area}"/>
+    <path class="chart-area" fill="${esc(color)}" d="${area}"/>
     <path class="chart-line" fill="none" stroke="${esc(strokeColor)}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="${line}"/>
     ${dots}
   `;
