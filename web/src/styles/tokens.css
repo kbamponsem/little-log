@@ -10,6 +10,7 @@
   --ink: #16211c;
   --paper: #ffffff;
   --feed: #f7e9a6;
+  --nursing: #eda875;
   --sleep: #b9c8f5;
   --diaper: #f6b5c4;
   --mood: #b9e6c8;
@@ -19,12 +20,17 @@
 
   /* Depth without the old hard offset shadows: a hairline, a soft top-light
      for tonal surfaces, an ambient shadow for things that genuinely float,
-     and a faint page glow behind the content. */
+     and a faint page glow behind the content. Dark mode drops both gradients
+     and keeps flat black surfaces, so these are images rather than colours. */
   --line: color-mix(in srgb, var(--ink) 13%, transparent);
-  --sheen: rgb(255 255 255 / 0.34);
+  --sheen-image: linear-gradient(160deg, rgb(255 255 255 / 0.34), transparent 58%);
   --shadow-soft: 0 14px 34px rgb(0 0 0 / 0.16);
   --shadow-tip: 0 12px 30px rgb(0 0 0 / 0.16);
-  --bg-glow: color-mix(in srgb, var(--mood) 18%, transparent);
+  --bg-image: radial-gradient(
+    120% 55% at 50% -12%,
+    color-mix(in srgb, var(--mood) 18%, transparent),
+    transparent 70%
+  );
 
   --disp: 'Caprasimo', 'Cooper Black', Georgia, serif;
   --body: 'Jost', 'Futura', 'Century Gothic', sans-serif;
@@ -54,6 +60,8 @@
   --dur-sheet: 240ms;
   --dur-exit: 200ms;
 
+  /* Native controls (date/time fields, scrollbars) follow the theme too. */
+  color-scheme: light;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -61,38 +69,42 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #07120b;
-    --ink: #d6f2e2;
-    --paper: #0d1f14;
+    color-scheme: dark;
+    --bg: #000000;
+    --ink: #f5f5f5;
+    --paper: #0a0a0a;
     --feed: #d9c46a;
+    --nursing: #d9945e;
     --sleep: #8fa3e8;
     --diaper: #e58fa5;
     --mood: #7fc99c;
-    --chip: #ffffff22;
-    --on: #0f2418;
-    --onink: #0f2418;
-    --sheen: rgb(255 255 255 / 0.12);
-    --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.38);
-    --shadow-tip: 0 16px 38px rgb(0 0 0 / 0.42);
-    --bg-glow: color-mix(in srgb, var(--mood) 11%, transparent);
+    --chip: #ffffff14;
+    --on: #0a0a0a;
+    --onink: #0a0a0a;
+    --sheen-image: none;
+    --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.55);
+    --shadow-tip: 0 16px 38px rgb(0 0 0 / 0.6);
+    --bg-image: none;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #07120b;
-  --ink: #d6f2e2;
-  --paper: #0d1f14;
+  color-scheme: dark;
+  --bg: #000000;
+  --ink: #f5f5f5;
+  --paper: #0a0a0a;
   --feed: #d9c46a;
+  --nursing: #d9945e;
   --sleep: #8fa3e8;
   --diaper: #e58fa5;
   --mood: #7fc99c;
-  --chip: #ffffff22;
-  --on: #0f2418;
-  --onink: #0f2418;
-  --sheen: rgb(255 255 255 / 0.12);
-  --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.38);
-  --shadow-tip: 0 16px 38px rgb(0 0 0 / 0.42);
-  --bg-glow: color-mix(in srgb, var(--mood) 11%, transparent);
+  --chip: #ffffff14;
+  --on: #0a0a0a;
+  --onink: #0a0a0a;
+  --sheen-image: none;
+  --shadow-soft: 0 18px 42px rgb(0 0 0 / 0.55);
+  --shadow-tip: 0 16px 38px rgb(0 0 0 / 0.6);
+  --bg-image: none;
 }
 
 /* ---------------------------------------------------------------- layout */

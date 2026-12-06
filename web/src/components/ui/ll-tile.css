@@ -1,6 +1,7 @@
 /* <ll-tile> — the big Today action button.
-   A soft tonal card: a light gradient and a hairline do the separating, so the
-   old hard offset shadow is gone. */
+   A soft tonal card: a top-light and a hairline do the separating, so the old
+   hard offset shadow is gone. Dark mode drops the top-light and keeps the flat
+   tint. */
 
 ll-tile {
   display: contents;
@@ -22,7 +23,7 @@ ll-tile {
   border-radius: 30px;
   color: var(--on);
   background:
-    linear-gradient(150deg, var(--sheen), transparent 55%),
+    var(--sheen-image),
     var(--tint);
 }
 

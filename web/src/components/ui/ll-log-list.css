@@ -13,7 +13,7 @@ ll-log-list {
   border: 1px solid var(--line);
   border-radius: 26px;
   background:
-    linear-gradient(180deg, var(--sheen), transparent 42%),
+    var(--sheen-image),
     var(--paper);
 }
 

@@ -13,7 +13,7 @@ ll-button {
   text-align: center;
   border-radius: 24px;
   background:
-    linear-gradient(180deg, var(--sheen), transparent 58%),
+    var(--sheen-image),
     var(--ink);
   color: var(--paper);
   font-family: var(--disp);
