@@ -115,7 +115,13 @@
 
 .trend-cards {
   display: grid;
-  gap: 14px;
+  gap: 8px;
+}
+
+/* The grid gap is the spacing here; the card's own bottom margin would double it. */
+.trend-cards > .card,
+.trend-cards ll-chart .card {
+  margin-bottom: 0;
 }
 
 /* Tablet and up: the cards pair up, so the charts keep a readable width. */

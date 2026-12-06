@@ -7,7 +7,7 @@ import { store } from "../../data/store";
 import { dur, esc } from "../../format";
 import { ic } from "../../icons";
 import { LlChart } from "../ui/ll-chart";
-import type { ChartConfig, ChartType } from "../ui/ll-chart";
+import type { ChartConfig, ChartPoint, ChartToggle, ChartType } from "../ui/ll-chart";
 import "./ll-trends.css";
 
 const HOUR = 3_600_000;
@@ -26,6 +26,21 @@ const TYPES = [
 ] as const;
 
 type RangeId = (typeof RANGES)[number]["id"];
+
+/** The two feed measures the amount chart can show. */
+type FeedMeasure = "bottle" | "nursing";
+
+/** A feed amount's display unit: millilitres, or a time that flips to hours. */
+type AmountUnit = "ml" | "min" | "h";
+
+/** From an hour a day, nursing reads better in hours than in minutes. */
+const NURSING_HOUR_THRESHOLD = 60;
+
+/** A bucket's raw total, in the measure's base unit (ml or minutes). */
+interface BucketAmount {
+  bucket: Bucket;
+  total: number;
+}
 
 /** One bar: a day, a week or a calendar month. */
 interface Bucket {
@@ -56,6 +71,7 @@ interface Metric {
 export class LlTrends extends LLComponent {
   private range: RangeId = "week";
   private chartType: ChartType = "line";
+  private feedMeasure: FeedMeasure = "bottle";
 
   protected template(): string {
     return `
@@ -127,7 +143,9 @@ export class LlTrends extends LLComponent {
     if (!cards) return;
     cards.replaceChildren(
       fromHtml(gapCard(gap)),
-      ...METRICS.map((metric) => metricChart(metric, buckets, entries, now, this.chartType)),
+      metricChart(METRICS[0], buckets, entries, now, this.chartType),
+      feedAmountChart(buckets, entries, now, this.chartType, this.feedMeasure),
+      ...METRICS.slice(1).map((metric) => metricChart(metric, buckets, entries, now, this.chartType)),
       fromHtml(
         `
         <section class="card">
@@ -142,6 +160,15 @@ export class LlTrends extends LLComponent {
 
   protected subscribe(): void {
     this.watch(store);
+
+    this.addEventListener("ll-toggle", (event) => {
+      const id = (event as CustomEvent<{ id: string }>).detail.id;
+      if (id !== "bottle" && id !== "nursing") return;
+      if (id === this.feedMeasure) return;
+      this.feedMeasure = id;
+      this.render();
+    });
+
     this.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
 
@@ -279,6 +306,145 @@ function metricChart(
   const element = new LlChart();
   element.configure(config);
   return element;
+}
+
+/**
+ * Bottle millilitres or nursing minutes per day, one measure at a time. The
+ * two units cannot share a y-axis, so the card's toggle picks which series is
+ * drawn instead of plotting both against different scales.
+ */
+function feedAmountChart(
+  buckets: Bucket[],
+  entries: Entry[],
+  now: number,
+  type: ChartType,
+  preferred: FeedMeasure,
+): LlChart {
+  let bottleTotal = 0;
+  let nursingTotal = 0;
+  let days = 0;
+  const bottleBuckets: BucketAmount[] = [];
+  const nursingBuckets: BucketAmount[] = [];
+
+  for (const bucket of buckets) {
+    let millilitres = 0;
+    let minutes = 0;
+
+    for (const entry of entries) {
+      if (entry.kind !== "feed") continue;
+      if (entry.occurred_at < bucket.start || entry.occurred_at >= bucket.end) continue;
+
+      if (entry.feed_kind === "breast_left" || entry.feed_kind === "breast_right") {
+        minutes += nursingMinutes(entry, now);
+      } else if (entry.feed_kind === "bottle" && entry.amount_unit === "ml") {
+        millilitres += entry.amount ?? 0;
+      }
+    }
+
+    bottleTotal += millilitres;
+    nursingTotal += minutes;
+    days += bucket.days;
+    bottleBuckets.push({ bucket, total: millilitres });
+    nursingBuckets.push({ bucket, total: minutes });
+  }
+
+  const hasBottle = bottleBuckets.some(({ total }) => total > 0);
+  const hasNursing = nursingBuckets.some(({ total }) => total > 0);
+  const measure = activeMeasure(preferred, hasBottle, hasNursing);
+  const bottle = measure === "bottle";
+  const totals = bottle ? bottleBuckets : nursingBuckets;
+  // The whole chart shares one axis, so hours only take over once even the
+  // biggest day reaches the threshold; otherwise small days read as 0.2 h.
+  const hours = !bottle && maxPerDay(nursingBuckets) >= NURSING_HOUR_THRESHOLD;
+  const unit: AmountUnit = bottle ? "ml" : hours ? "h" : "min";
+  const total = (bottle ? bottleTotal : nursingTotal) / (hours ? 60 : 1);
+  const points = totals.map(({ bucket, total: bucketTotal }) =>
+    feedAmountPoint(bucket, bucketTotal, unit),
+  );
+
+  // A switch only makes sense when both measures were logged in this range.
+  const toggles: ChartToggle[] | undefined =
+    hasBottle && hasNursing
+      ? [
+          { id: "bottle", label: "Bottle", active: bottle },
+          { id: "nursing", label: "Nursing", active: !bottle },
+        ]
+      : undefined;
+
+  const config: ChartConfig = {
+    title: "Feed amount",
+    icon: "milk",
+    subtitle: amountSubtitle(measure, days, total, unit),
+    points,
+    color: bottle ? "var(--feed)" : "var(--nursing)",
+    type,
+    yUnit: unit,
+    toggles,
+    toggleLabel: "Feed measure",
+  };
+  const element = new LlChart();
+  element.configure(config);
+  return element;
+}
+
+/** Keep the user's choice when it has data, otherwise fall back to the other. */
+function activeMeasure(
+  preferred: FeedMeasure,
+  hasBottle: boolean,
+  hasNursing: boolean,
+): FeedMeasure {
+  if (preferred === "bottle" && hasBottle) return "bottle";
+  if (preferred === "nursing" && hasNursing) return "nursing";
+  if (hasBottle) return "bottle";
+  if (hasNursing) return "nursing";
+  return preferred;
+}
+
+/** One bucket of a feed measure, normalised per day for longer ranges. */
+function feedAmountPoint(bucket: Bucket, total: number, unit: AmountUnit): ChartPoint {
+  // Totals arrive in the measure's base unit (ml or minutes); hours are a display
+  // conversion so the plotted value and the copy always use the same unit.
+  const value = unit === "h" ? total / 60 : total;
+  const perDay = value / bucket.days;
+  return {
+    label: bucket.label,
+    title: bucket.title,
+    value: perDay,
+    reading: bucket.days === 1 ? amountReading(value, unit) : perDayAmountReading(perDay, unit),
+    detail: bucket.days > 1 ? `${amountReading(value, unit)} total` : undefined,
+  };
+}
+
+/** The largest per-day amount in a set; multi-day buckets are averaged first. */
+function maxPerDay(amounts: BucketAmount[]): number {
+  return amounts.reduce((max, { bucket, total }) => Math.max(max, total / bucket.days), 0);
+}
+
+/** Breast feeds carry minutes when logged directly, or a start/end when timed. */
+function nursingMinutes(entry: Entry, now: number): number {
+  if (entry.amount != null && entry.amount_unit === "min") return entry.amount;
+  return Math.max(0, ((entry.ended_at ?? now) - entry.occurred_at) / 60_000);
+}
+
+function amountReading(value: number, unit: AmountUnit): string {
+  const text = Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return `${text} ${unit}`;
+}
+
+function perDayAmountReading(value: number, unit: AmountUnit): string {
+  return `${oneDecimal(value)} ${unit} / day`;
+}
+
+/** The average under the title, or a plain empty-state note. */
+function amountSubtitle(
+  measure: FeedMeasure,
+  days: number,
+  total: number,
+  unit: AmountUnit,
+): string {
+  if (total <= 0) return "No feed amounts logged in this range";
+  const label = measure === "bottle" ? "Bottle" : "Nursing";
+  return `${label} ${oneDecimal(total / days)} ${unit}/day`;
 }
 
 /** "4 feeds", "6.5 h" — the tooltip reading for one day. */

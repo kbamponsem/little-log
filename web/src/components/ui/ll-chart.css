@@ -26,6 +26,52 @@ ll-chart {
   opacity: 0.66;
 }
 
+/* A compact segmented switch beside the chart title. */
+.chart-toggle {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.chart-toggle-tab {
+  all: unset;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.62;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    opacity var(--dur-quick) var(--ease-standard);
+}
+
+.chart-toggle-tab[aria-selected="true"] {
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  opacity: 1;
+}
+
+.chart-toggle-tab:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-toggle-tab {
+    transition: none;
+  }
+}
+
 .chart-plot {
   position: relative;
   width: 100%;
@@ -57,6 +103,16 @@ ll-chart {
   font-weight: 500;
 }
 
+/* The y-axis unit sits above the top tick, e.g. "min" or "ml". */
+.chart-axis-unit {
+  fill: var(--ink);
+  fill-opacity: 0.52;
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .chart-empty {
   fill: var(--ink);
   fill-opacity: 0.45;
@@ -84,6 +140,11 @@ ll-chart {
     transform: scaleY(0.02);
     opacity: 0;
   }
+}
+
+/* A flat wash under the line, rather than a fading gradient. */
+.chart-area {
+  fill-opacity: 0.16;
 }
 
 /* The line fades in and the area breathes behind it. */
