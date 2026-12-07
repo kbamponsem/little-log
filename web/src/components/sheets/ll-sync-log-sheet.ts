@@ -3,12 +3,14 @@ import { defineComponent } from "../../core/component";
 import { copyText } from "../../core/clipboard";
 import { closeButton, LLSheet } from "../../core/sheet";
 import type { SyncLogEntry, SyncLogPeer } from "../../data/model";
+import { t } from "../../i18n";
 import "./ll-sync-log-sheet.css";
 
 const TRIGGER_LABELS: Record<SyncLogEntry["trigger"], string> = {
-  foreground: "Foreground",
-  background: "Background",
-  join: "Join",
+  foreground: "syncLogSheet.trigger.foreground",
+  background: "syncLogSheet.trigger.background",
+  join: "syncLogSheet.trigger.join",
+  rendezvous: "syncLogSheet.trigger.rendezvous",
 };
 
 /**
@@ -30,17 +32,17 @@ export class LlSyncLogSheet extends LLSheet {
   protected template(): string {
     return `
       ${closeButton()}
-      <h3>Sync log</h3>
-      <p class="note">Recent rounds on this device, newest first. Background rounds are the Android schedule; foreground rounds run when the app opens, after you log something, or from Sync now.</p>
-      <div class="sync-log" data-slot="log">Loading…</div>
+      <h3>${t("syncLogSheet.title")}</h3>
+      <p class="note">${t("syncLogSheet.note")}</p>
+      <div class="sync-log" data-slot="log">${t("syncLogSheet.loading")}</div>
       <div class="sync-log-pager" data-slot="pager" hidden>
-        <button class="chip" type="button" data-action="newer">Newer</button>
+        <button class="chip" type="button" data-action="newer">${t("syncLogSheet.newer")}</button>
         <span data-slot="page"></span>
-        <button class="chip" type="button" data-action="older">Older</button>
+        <button class="chip" type="button" data-action="older">${t("syncLogSheet.older")}</button>
       </div>
       <div class="chips">
-        <button class="chip" type="button" data-action="refresh">Refresh</button>
-        <button class="chip" type="button" data-action="copy">Copy</button>
+        <button class="chip" type="button" data-action="refresh">${t("syncLogSheet.refresh")}</button>
+        <button class="chip" type="button" data-action="copy">${t("syncLogSheet.copy")}</button>
       </div>
     `;
   }
@@ -92,7 +94,7 @@ export class LlSyncLogSheet extends LLSheet {
     if (pager) pager.hidden = true;
 
     if (this.loading) {
-      slot.textContent = "Loading…";
+      slot.textContent = t("syncLogSheet.loading");
       return;
     }
     if (this.loadError) {
@@ -105,8 +107,7 @@ export class LlSyncLogSheet extends LLSheet {
     if (!this.entries.length) {
       const line = document.createElement("p");
       line.className = "note";
-      line.textContent =
-        "No sync rounds logged yet. Tap Sync now, or wait for the background schedule.";
+      line.textContent = t("syncLogSheet.empty");
       slot.replaceChildren(line);
       return;
     }
@@ -120,7 +121,11 @@ export class LlSyncLogSheet extends LLSheet {
       pager.hidden = false;
       const label = pager.querySelector<HTMLElement>('[data-slot="page"]');
       if (label) {
-        label.textContent = `Page ${this.page + 1} of ${this.pageCount()} · ${this.entries.length} rounds`;
+        label.textContent = t("syncLogSheet.page", {
+          page: this.page + 1,
+          pages: this.pageCount(),
+          count: this.entries.length,
+        });
       }
       const newer = pager.querySelector<HTMLButtonElement>("[data-action='newer']");
       const older = pager.querySelector<HTMLButtonElement>("[data-action='older']");
@@ -135,7 +140,7 @@ export class LlSyncLogSheet extends LLSheet {
 
     const head = document.createElement("header");
     const trigger = document.createElement("b");
-    trigger.textContent = TRIGGER_LABELS[entry.trigger] ?? entry.trigger;
+    trigger.textContent = t(TRIGGER_LABELS[entry.trigger] ?? entry.trigger);
     const at = document.createElement("time");
     at.dateTime = moment(entry.at).toISOString();
     at.textContent = this.when(entry.at);
@@ -144,10 +149,22 @@ export class LlSyncLogSheet extends LLSheet {
 
     const meta = document.createElement("p");
     meta.className = "meta";
-    meta.textContent = `${entry.received} in · ${entry.sent} out · ${entry.peers.length} ${
-      entry.peers.length === 1 ? "peer" : "peers"
-    }`;
+    const repeated =
+      entry.count > 1 ? ` · ${t("syncLogSheet.repeated", { count: entry.count })}` : "";
+    meta.textContent =
+      t("syncLogSheet.meta", {
+        received: entry.received,
+        sent: entry.sent,
+        peers: t("syncLogSheet.peer", { count: entry.peers.length }),
+      }) + repeated;
     article.append(meta);
+
+    if (entry.rejected > 0) {
+      const rejected = document.createElement("p");
+      rejected.className = "note";
+      rejected.textContent = t("syncLogSheet.rejected", { count: entry.rejected });
+      article.append(rejected);
+    }
 
     if (entry.peers.length) {
       const list = document.createElement("ul");
@@ -156,7 +173,7 @@ export class LlSyncLogSheet extends LLSheet {
     } else {
       const none = document.createElement("p");
       none.className = "note";
-      none.textContent = "No peers to dial.";
+      none.textContent = t("syncLogSheet.noPeers");
       article.append(none);
     }
     if (entry.error) {
@@ -180,36 +197,45 @@ export class LlSyncLogSheet extends LLSheet {
     detail.className = "peer-detail";
     detail.textContent = peer.error
       ? peer.error
-      : `${peer.received} in · ${peer.sent} out`;
+      : t("syncLogSheet.peerMeta", { received: peer.received, sent: peer.sent });
 
     row.append(name, detail);
     return row;
   }
 
   private peerName(peer: SyncLogPeer): string {
-    if (!peer.peer_id) return "Unknown device";
+    if (!peer.peer_id) return t("common.unknownDevice");
     return `${peer.peer_id.slice(0, 8)}…${peer.peer_id.slice(-4)}`;
   }
 
   private when(at: number): string {
     const then = moment(at);
-    const day = then.isSame(moment(), "day") ? "Today" : then.format("MMM D");
-    return `${day} ${then.format("h:mm A")}`;
+    const day = then.isSame(moment(), "day") ? t("common.today") : then.format("D MMM");
+    return `${day} ${then.format("LT")}`;
   }
 
   private asText(): string {
-    const lines = ["Little Log sync log", ""];
+    const lines = [t("syncLogSheet.exportTitle"), ""];
     for (const entry of this.entries) {
+      const repeated =
+        entry.count > 1 ? ` · ${t("syncLogSheet.repeated", { count: entry.count })}` : "";
+      const rejected =
+        entry.rejected > 0 ? ` · ${t("syncLogSheet.rejected", { count: entry.rejected })}` : "";
       lines.push(
-        `${moment(entry.at).format("YYYY-MM-DD HH:mm")} · ${TRIGGER_LABELS[entry.trigger]} · ` +
-          `${entry.received} in, ${entry.sent} out`,
+        `${moment(entry.at).format("YYYY-MM-DD HH:mm")} · ${t(TRIGGER_LABELS[entry.trigger])} · ` +
+          t("syncLogSheet.peerMeta", { received: entry.received, sent: entry.sent }) +
+          repeated +
+          rejected,
       );
       for (const peer of entry.peers) {
         lines.push(
-          `  ${this.peerName(peer)}: ${peer.error ?? `${peer.received} in, ${peer.sent} out`}`,
+          `  ${this.peerName(peer)}: ${
+            peer.error ??
+            t("syncLogSheet.peerMeta", { received: peer.received, sent: peer.sent })
+          }`,
         );
       }
-      if (entry.error) lines.push(`  Error: ${entry.error}`);
+      if (entry.error) lines.push(`  ${t("syncLogSheet.errorLine", { error: entry.error })}`);
     }
     return lines.join("\n");
   }
@@ -218,7 +244,7 @@ export class LlSyncLogSheet extends LLSheet {
     const button = this.querySelector<HTMLButtonElement>("[data-action='copy']");
     if (!button) return;
     const label = button.textContent;
-    button.textContent = (await copyText(this.asText())) ? "Copied ✓" : "Copy failed";
+    button.textContent = (await copyText(this.asText())) ? t("common.copied") : t("common.copyFailed");
     window.setTimeout(() => {
       button.textContent = label;
     }, 1600);

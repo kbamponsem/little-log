@@ -2,6 +2,7 @@ import { defineComponent, LLComponent } from "../../core/component";
 import { boolAttr, strAttr } from "../../core/dom";
 import { esc } from "../../format";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import { LL } from "../../core/ui-store";
 import "./ll-day-nav.css";
 
@@ -18,7 +19,7 @@ export class LlDayNav extends LLComponent {
     const sub = strAttr(this, "sub");
     return `
       <div class="daynav">
-        <button class="chip day-btn" type="button" data-delta="-1" aria-label="Previous day">${ic(
+        <button class="chip day-btn" type="button" data-delta="-1" aria-label="${t("common.previousDay")}">${ic(
           "chevron-left",
           20,
         )}</button>
@@ -26,7 +27,7 @@ export class LlDayNav extends LLComponent {
           <b>${esc(strAttr(this, "label"))}</b>
           ${sub ? `<small>${esc(sub)}</small>` : ""}
         </div>
-        <button class="chip day-btn" type="button" data-delta="1" aria-label="Next day"${
+        <button class="chip day-btn" type="button" data-delta="1" aria-label="${t("common.nextDay")}"${
           canNext ? "" : ' aria-disabled="true"'
         }>${ic("chevron-right", 20)}</button>
       </div>

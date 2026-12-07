@@ -2,6 +2,7 @@ import { defineComponent, LLComponent } from "../../core/component";
 import { TABS } from "../../data/model";
 import type { TabName } from "../../data/model";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import { ui } from "../../core/ui-store";
 import "./ll-tabs.css";
 
@@ -24,7 +25,7 @@ export class LlTabs extends LLComponent {
   protected template(): string {
     return TABS.map(
       (tab) =>
-        `<button class="tab" type="button" data-tab="${tab.id}"><span class="tab-body"><span class="tab-icon">${ic(tab.icon, 24)}</span><span class="tab-label">${tab.label}</span></span></button>`,
+        `<button class="tab" type="button" data-tab="${tab.id}"><span class="tab-body"><span class="tab-icon">${ic(tab.icon, 24)}</span><span class="tab-label">${t(tab.label)}</span></span></button>`,
     ).join("");
   }
 
@@ -51,6 +52,8 @@ export class LlTabs extends LLComponent {
       this.addEventListener(ending, () => window.clearTimeout(this.holdTimer));
     }
 
+    // A language change rebuilds the buttons from scratch.
+    this.lastTab = null;
     this.syncCurrent();
   }
 
@@ -59,6 +62,7 @@ export class LlTabs extends LLComponent {
     // from `mount()`, so the highlight is whatever was active when the bar
     // first rendered and never tracks the screen you are actually on.
     this.watch(ui, () => this.syncCurrent());
+    this.watchLanguage();
   }
 
   protected override disconnect(): void {

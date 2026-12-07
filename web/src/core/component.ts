@@ -1,3 +1,4 @@
+import { onLanguageChange } from "../i18n";
 import type { Observable } from "./observable";
 
 /** Everything a bottom sheet has to expose to the sheet host. */
@@ -41,6 +42,17 @@ export abstract class LLComponent extends HTMLElement {
 
   /** Subscribe to stores here (`this.watch(store)`). */
   protected subscribe(): void {}
+
+  /**
+   * Re-render when the interface language changes.
+   *
+   * Screens call this so a language picked in Settings repaints the view they
+   * own. Attribute-driven leaves do not: their parent recreates them with fresh
+   * labels, and re-rendering them in place would restart timers and listeners.
+   */
+  protected watchLanguage(): void {
+    this.unsubscribers.push(onLanguageChange(() => this.refresh()));
+  }
 
   /** Clean up anything not covered by `watch()`. */
   protected disconnect(): void {}

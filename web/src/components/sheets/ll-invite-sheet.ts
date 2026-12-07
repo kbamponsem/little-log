@@ -3,8 +3,7 @@ import { defineComponent } from "../../core/component";
 import { copyText } from "../../core/clipboard";
 import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
-import { INVITE_ROLES } from "../../data/model";
-import { esc } from "../../format";
+import { t } from "../../i18n";
 import "./ll-invite-sheet.css";
 
 /**
@@ -23,16 +22,16 @@ export class LlInviteSheet extends LLSheet {
   private link = "";
 
   protected template(): string {
-    const role = INVITE_ROLES.find((option) => option.id === ui.inviteRole)?.label ?? "Co-parent";
+    const title = ui.inviteRole === "caregiver" ? t("inviteSheet.titleCaregiver") : t("inviteSheet.titleCoParent");
     return `
       ${closeButton()}
-      <h3>Invite a ${esc(role.toLowerCase())}</h3>
+      <h3>${title}</h3>
       <div class="invite-code" data-slot="code">
         <canvas data-role="qr" width="260" height="260"></canvas>
-        <p class="note" data-slot="status">Making an invite…</p>
+        <p class="note" data-slot="status">${t("inviteSheet.making")}</p>
       </div>
-      <button class="go" type="button" data-action="copy" disabled>Copy the link instead</button>
-      <p class="note">Anyone with this code can read and add to this child's log, so show it only to someone you trust.</p>
+      <button class="go" type="button" data-action="copy" disabled>${t("inviteSheet.copy")}</button>
+      <p class="note">${t("inviteSheet.note")}</p>
     `;
   }
 
@@ -78,7 +77,7 @@ export class LlInviteSheet extends LLSheet {
   private async copy(): Promise<void> {
     const button = this.querySelector<HTMLButtonElement>("[data-action='copy']");
     if (!button || !this.link) return;
-    button.textContent = (await copyText(this.link)) ? "Copied ✓" : "Copy failed";
+    button.textContent = (await copyText(this.link)) ? t("common.copied") : t("common.copyFailed");
   }
 }
 

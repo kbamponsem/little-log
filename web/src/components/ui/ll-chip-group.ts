@@ -2,6 +2,7 @@ import { defineComponent, LLComponent } from "../../core/component";
 import { $$ } from "../../core/dom";
 import type { ChoiceOption } from "../../data/model";
 import { esc } from "../../format";
+import { t } from "../../i18n";
 import type { LlChip } from "./ll-chip";
 import "./ll-chip-group.css";
 
@@ -13,6 +14,8 @@ export interface ChipGroupConfig {
   variant?: ChipVariant;
   /** Allow tapping the selected chip to clear it (default true). */
   toggle?: boolean;
+  /** Treat labels as i18n keys (default true). Language names are not translated. */
+  translate?: boolean;
 }
 
 /**
@@ -31,12 +34,14 @@ export class LlChipGroup extends LLComponent {
   private value: string | null = null;
   private variant: ChipVariant = "plain";
   private toggle = true;
+  private translateLabels = true;
 
   configure(config: ChipGroupConfig): void {
     this.options = config.options;
     this.value = config.value ?? null;
     this.variant = config.variant ?? "plain";
     this.toggle = config.toggle ?? true;
+    this.translateLabels = config.translate ?? true;
     this.render();
   }
 
@@ -55,7 +60,7 @@ export class LlChipGroup extends LLComponent {
   private markup(option: ChoiceOption): string {
     const attrs = [
       `value="${esc(option.id)}"`,
-      `label="${esc(option.label)}"`,
+      `label="${esc(this.translateLabels ? t(option.label) : option.label)}"`,
       `variant="${this.variant}"`,
       this.value === option.id ? "pressed" : "",
       option.icon ? `icon="${esc(option.icon)}"` : "",

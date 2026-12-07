@@ -1,6 +1,7 @@
 import { defineComponent } from "../../core/component";
 import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
+import { t } from "../../i18n";
 
 /**
  * Add another child to the household, or join someone else's log.
@@ -17,13 +18,13 @@ export class LlAddBabySheet extends LLSheet {
   protected template(): string {
     return `
       ${closeButton()}
-      <h3>Add a baby</h3>
-      <ll-field name="name" label="Name" placeholder="Name"></ll-field>
-      <ll-field name="born" label="Birthday" type="date"></ll-field>
+      <h3>${t("addBabySheet.title")}</h3>
+      <ll-field name="name" label="${t("addBabySheet.name")}" placeholder="${t("addBabySheet.namePlaceholder")}"></ll-field>
+      <ll-field name="born" label="${t("addBabySheet.birthday")}" type="date"></ll-field>
       <p class="err" hidden></p>
-      <button class="go" type="button" data-action="add">Add baby</button>
-      <div class="grp">Or join someone else's</div>
-      <button class="chip join-button" type="button" data-action="join">Join with a code</button>
+      <button class="go" type="button" data-action="add">${t("addBabySheet.add")}</button>
+      <div class="grp">${t("addBabySheet.orJoin")}</div>
+      <button class="chip join-button" type="button" data-action="join">${t("addBabySheet.join")}</button>
     `;
   }
 
@@ -41,7 +42,7 @@ export class LlAddBabySheet extends LLSheet {
     if (this.busy) return;
     const name = this.field("name");
     if (!name) {
-      this.error("Give the baby a name.");
+      this.error(t("addBabySheet.needsName"));
       return;
     }
 
@@ -49,7 +50,7 @@ export class LlAddBabySheet extends LLSheet {
     this.error(null);
     try {
       await this.store.addBaby(name, this.field("born"));
-      ui.toast("success", `Added ${name}.`);
+      ui.toast("success", t("addBabySheet.added", { name }));
       this.close();
     } catch (error) {
       this.error(this.message(error));

@@ -2,6 +2,7 @@ import { defineComponent, LLComponent } from "../../core/component";
 import { $ } from "../../core/dom";
 import { choosePhotoSource, resizePhoto } from "../../photo";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import "./ll-photo-picker.css";
 
 /**
@@ -15,10 +16,10 @@ export class LlPhotoPicker extends LLComponent {
 
   protected template(): string {
     return `
-      <button class="chip" type="button" data-action="pick">${ic("camera", 22)} Add photo</button>
+      <button class="chip" type="button" data-action="pick">${ic("camera", 22)} ${t("photo.add")}</button>
       <input type="file" accept="image/*" data-source="camera" capture="environment" hidden>
       <input type="file" accept="image/*" data-source="upload" hidden>
-      <img alt="Photo preview">
+      <img alt="${t("photo.preview")}">
       <p class="err" hidden></p>
     `;
   }
@@ -47,7 +48,7 @@ export class LlPhotoPicker extends LLComponent {
       this.showPreview(blob);
       this.emit("ll-photo-picked", { blob });
     } catch (error) {
-      this.setError(error instanceof Error ? error.message : "Could not read photo");
+      this.setError(error instanceof Error ? error.message : t("photo.couldNotRead"));
     }
   }
 
@@ -58,7 +59,7 @@ export class LlPhotoPicker extends LLComponent {
       image.src = URL.createObjectURL(blob);
       image.style.display = "block";
     }
-    if (button) button.textContent = "Photo added ✓";
+    if (button) button.textContent = t("photo.added");
   }
 
   private setError(message: string | null): void {

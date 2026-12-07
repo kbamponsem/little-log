@@ -2,17 +2,18 @@ import { defineComponent, LLComponent } from "../../core/component";
 import { ui } from "../../core/ui-store";
 import { store } from "../../data/store";
 import type { Role } from "../../data/model";
+import { t } from "../../i18n";
 import "./ll-join-prompt.css";
 
 /** How a role reads in the prompt's sentence. */
 function rolePhrase(role: Role): string {
   switch (role) {
     case "owner":
-      return "an owner";
+      return t("joinPrompt.roleOwner");
     case "co_parent":
-      return "a co-parent";
+      return t("joinPrompt.roleCoParent");
     case "caregiver":
-      return "a caregiver";
+      return t("joinPrompt.roleCaregiver");
   }
 }
 
@@ -33,15 +34,12 @@ export class LlJoinPrompt extends LLComponent {
     return `
       <div class="join-prompt" data-role="prompt" hidden>
         <div class="join-prompt-card" role="alertdialog" aria-modal="true" aria-labelledby="join-prompt-title">
-          <h2 id="join-prompt-title">Someone wants to join</h2>
+          <h2 id="join-prompt-title">${t("joinPrompt.title")}</h2>
           <p class="join-prompt-who" data-slot="who"></p>
-          <p class="note">
-            Accepting lets them read this child's log and add entries. Only
-            accept a device you recognise.
-          </p>
+          <p class="note">${t("joinPrompt.note")}</p>
           <p class="err" data-slot="error" hidden></p>
-          <button class="go" type="button" data-action="accept">Accept</button>
-          <button class="del" type="button" data-action="decline">Decline</button>
+          <button class="go" type="button" data-action="accept">${t("joinPrompt.accept")}</button>
+          <button class="del" type="button" data-action="decline">${t("joinPrompt.decline")}</button>
         </div>
       </div>
     `;
@@ -53,6 +51,7 @@ export class LlJoinPrompt extends LLComponent {
 
   protected subscribe(): void {
     this.watch(ui, () => this.sync());
+    this.watchLanguage();
     this.addEventListener("click", (event) => {
       const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset
         .action;
@@ -73,10 +72,11 @@ export class LlJoinPrompt extends LLComponent {
 
     const who = this.querySelector<HTMLElement>("[data-slot='who']");
     if (who) {
-      const child = store.baby.name || "this child";
-      who.textContent = `Device ${request.device.slice(0, 8)}… wants to join ${child}'s log as ${rolePhrase(
-        request.role,
-      )}.`;
+      who.textContent = t("joinPrompt.who", {
+        device: request.device.slice(0, 8),
+        child: store.baby.name || t("joinPrompt.thisChild"),
+        role: rolePhrase(request.role),
+      });
     }
 
     // Move focus once per request, not on every unrelated UI change.
@@ -99,7 +99,10 @@ export class LlJoinPrompt extends LLComponent {
 
     try {
       await store.repo.resolveJoin(request.device, accept);
-      ui.toast("success", accept ? "They can join now." : "Declined.");
+      ui.toast(
+        "success",
+        accept ? t("joinPrompt.accepted") : t("joinPrompt.declined"),
+      );
       ui.setJoinPrompt(null);
     } catch (cause) {
       if (error) {

@@ -5,6 +5,7 @@ import type { DayChangeDetail, HistoryFilter } from "../../core/ui-store";
 import type { ChoiceOption } from "../../data/model";
 import { store } from "../../data/store";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 import type { LlDayNav } from "../ui/ll-day-nav";
 import { LlLogList } from "../ui/ll-log-list";
@@ -12,25 +13,29 @@ import { LlPhotoGrid } from "../ui/ll-photo-grid";
 import "./ll-history.css";
 
 const FILTERS: ChoiceOption<HistoryFilter>[] = [
-  { id: "all", label: "All" },
-  { id: "feed", label: "Feeds", icon: "milk" },
-  { id: "sleep", label: "Sleep", icon: "moon" },
-  { id: "diaper", label: "Diapers", icon: "droplet" },
-  { id: "mood", label: "Mood", icon: "heart" },
-  { id: "photo", label: "Photos", icon: "camera" },
+  { id: "all", label: "history.filter.all" },
+  { id: "feed", label: "history.filter.feed", icon: "milk" },
+  { id: "sleep", label: "history.filter.sleep", icon: "moon" },
+  { id: "diaper", label: "history.filter.diaper", icon: "droplet" },
+  { id: "mood", label: "history.filter.mood", icon: "heart" },
+  { id: "photo", label: "history.filter.photo", icon: "camera" },
 ];
 
 /** The empty panel reads differently for each filter. */
 const EMPTY_COPY: Record<Exclude<HistoryFilter, "photo">, { icon: string; title: string; body: string }> = {
   all: {
     icon: "book-open",
-    title: "Nothing logged",
-    body: "Entries you add from Today will show up here.",
+    title: "history.empty.all.title",
+    body: "history.empty.all.body",
   },
-  feed: { icon: "milk", title: "No feeds", body: "No feeds were logged on this day." },
-  sleep: { icon: "moon", title: "No sleep", body: "No sleep was logged on this day." },
-  diaper: { icon: "droplet", title: "No diapers", body: "No diapers were logged on this day." },
-  mood: { icon: "heart", title: "No mood", body: "No mood check-in was logged on this day." },
+  feed: { icon: "milk", title: "history.empty.feed.title", body: "history.empty.feed.body" },
+  sleep: { icon: "moon", title: "history.empty.sleep.title", body: "history.empty.sleep.body" },
+  diaper: {
+    icon: "droplet",
+    title: "history.empty.diaper.title",
+    body: "history.empty.diaper.body",
+  },
+  mood: { icon: "heart", title: "history.empty.mood.title", body: "history.empty.mood.body" },
 };
 
 /** Day-by-day history with kind filters and a photo gallery. */
@@ -41,8 +46,8 @@ export class LlHistory extends LLComponent {
   protected template(): string {
     return `
       <header class="history-head">
-        <h1>History</h1>
-        <button class="today-jump" type="button" data-action="today" hidden>Today</button>
+        <h1>${t("history.title")}</h1>
+        <button class="today-jump" type="button" data-action="today" hidden>${t("common.today")}</button>
       </header>
       <ll-day-nav data-role="day"></ll-day-nav>
       <ll-chip-group data-role="filters"></ll-chip-group>
@@ -72,6 +77,7 @@ export class LlHistory extends LLComponent {
     // A full re-render would rebuild the filter row and lose its scroll
     // position, so store changes only repaint the timeline and gallery.
     this.watch(store, () => this.paint());
+    this.watchLanguage();
 
     this.addEventListener(LL.dayChange, (event) => {
       const { delta } = (event as CustomEvent<DayChangeDetail>).detail;
@@ -116,11 +122,15 @@ export class LlHistory extends LLComponent {
     if (nav) {
       nav.setAttribute(
         "label",
-        isToday ? "Today" : isYesterday ? "Yesterday" : day.format("ddd, MMM D"),
+        isToday
+          ? t("common.today")
+          : isYesterday
+            ? t("common.yesterday")
+            : day.format("ddd D MMM"),
       );
       nav.setAttribute(
         "sub",
-        `${day.format("dddd, MMM D")} · ${dayEntries.length} ${dayEntries.length === 1 ? "entry" : "entries"}`,
+        `${day.format("dddd D MMM")} · ${t("history.entries", { count: dayEntries.length })}`,
       );
       nav.toggleAttribute("can-next", !isToday);
     }
@@ -138,7 +148,7 @@ export class LlHistory extends LLComponent {
       if (filter === "photo") {
         this.gallery.setEntries(
           dayEntries.filter((entry) => entry.photo),
-          "No photos this day.",
+          t("history.noPhotos"),
         );
       }
     }
@@ -152,8 +162,8 @@ export class LlHistory extends LLComponent {
         const title = this.$('[data-slot="empty-title"]');
         const body = this.$('[data-slot="empty-body"]');
         if (icon) icon.innerHTML = ic(copy.icon, 22);
-        if (title) title.textContent = copy.title;
-        if (body) body.textContent = copy.body;
+        if (title) title.textContent = t(copy.title);
+        if (body) body.textContent = t(copy.body);
       }
     }
   }

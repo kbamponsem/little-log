@@ -6,6 +6,7 @@
 //! validation pass and one last-write-wins rule.
 
 mod commands;
+mod rendezvous;
 mod settings;
 mod timer_notification;
 mod widget;
@@ -238,6 +239,9 @@ pub fn run() {
         // Android running-timer notifications (feed and sleep). A no-op on
         // desktop and iOS; see `timer_notification.rs`.
         .plugin(timer_notification::plugin())
+        // The exact-alarm rendezvous schedule. Android-only; the UI hides the
+        // card where it is unsupported.
+        .plugin(rendezvous::plugin())
         // Export to file: the save dialog picks a path and grants the fs plugin
         // access to exactly that path, so no broad filesystem scope is needed.
         .plugin(tauri_plugin_fs::init())
@@ -278,7 +282,11 @@ pub fn run() {
             commands::take_widget_action,
             commands::sync_now,
             commands::sync_status,
+            commands::remove_peer,
             commands::sync_log,
+            commands::rendezvous_settings,
+            commands::save_rendezvous_settings,
+            commands::open_exact_alarm_settings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Little Log");

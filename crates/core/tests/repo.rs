@@ -1,8 +1,8 @@
 //! Repository behaviour: last-write-wins, tombstones, cursor paging, invites.
 
 use little_log_core::model::{
-    AmountUnit, Baby, Caregiver, DiaperType, Entry, EntryKind, FeedKind, Mood, MoodSchedule, Role,
-    Theme,
+    AmountUnit, Baby, Caregiver, DiaperType, Entry, EntryKind, FeedKind, JoinState, Mood,
+    MoodSchedule, Role, Theme,
 };
 use little_log_core::sync::Cursor;
 use little_log_core::{validate, Repo};
@@ -677,4 +677,36 @@ fn a_peer_address_is_remembered_once_per_child() {
     assert_eq!(repo.peers_for("baby-2").unwrap(), vec!["ticket-c"]);
     assert_eq!(repo.peers_for("baby-3").unwrap().len(), 0);
     assert_eq!(repo.peers().unwrap().len(), 3, "distinct across children");
+}
+
+#[test]
+fn a_removed_device_loses_its_rows_and_stays_forgotten_until_allowed() {
+    let repo = Repo::open_in_memory().unwrap();
+    let entry = feed(&repo, 1_000);
+    repo.save_peer("baby-1", "ticket-a").unwrap();
+    repo.save_peer("baby-2", "ticket-a").unwrap();
+    repo.save_peer("baby-1", "ticket-b").unwrap();
+
+    assert_eq!(repo.remove_peer("ticket-a").unwrap(), 2);
+    assert_eq!(repo.peers().unwrap(), vec!["ticket-b"]);
+    assert!(
+        repo.entry(&entry.id).unwrap().is_some(),
+        "removal changes the address book, not the log"
+    );
+
+    // An accepted request from before the removal must not survive it.
+    repo.save_join_request("baby-1", "device-1", Role::CoParent)
+        .unwrap();
+    repo.resolve_join_request("baby-1", "device-1", JoinState::Accepted)
+        .unwrap();
+    repo.forget_device("device-1").unwrap();
+
+    assert!(repo.is_device_forgotten("device-1").unwrap());
+    assert!(
+        repo.join_state("baby-1", "device-1").unwrap().is_none(),
+        "removal drops the old decision"
+    );
+
+    repo.allow_device("device-1").unwrap();
+    assert!(!repo.is_device_forgotten("device-1").unwrap());
 }

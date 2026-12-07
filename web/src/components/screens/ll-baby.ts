@@ -1,11 +1,13 @@
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
+import moment from "moment";
 import { defineComponent, LLComponent } from "../../core/component";
 import { ui } from "../../core/ui-store";
 import type { Baby } from "../../data/model";
 import { store } from "../../data/store";
 import { ageStr, esc } from "../../format";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import { choosePhotoSource, resizePhoto } from "../../photo";
 import "./ll-baby.css";
 
@@ -23,18 +25,19 @@ export class LlBaby extends LLComponent {
 
   protected template(): string {
     const baby = store.baby;
-    const name = baby.name || "Baby";
+    const name = baby.name || t("common.baby");
     const age = baby.born ? ageStr(baby.born) : "";
+    const notBorn = baby.born ? moment(baby.born, "YYYY-MM-DD", true).isAfter(moment(), "day") : false;
     const sub = !baby.born
-      ? "No birthday yet"
-      : age === "Not yet born"
-        ? age
-        : `${age} · born ${bornStr(baby.born)}`;
+      ? t("common.noBirthdayYet")
+      : notBorn
+        ? t("common.notYetBorn")
+        : t("baby.born", { age, date: bornStr(baby.born) });
 
     return `
       <header class="baby-head">
         <div class="baby-avatar-wrap" data-action="pick-photo">
-          <button class="baby-avatar" type="button" data-action="pick-photo" aria-label="Change profile photo">
+          <button class="baby-avatar" type="button" data-action="pick-photo" aria-label="${t("baby.changePhoto")}">
             <img data-role="baby-photo" alt="" hidden>
             <span class="baby-initial" data-role="baby-initial">${esc(initialOf(name))}</span>
           </button>
@@ -46,22 +49,22 @@ export class LlBaby extends LLComponent {
           <h1>${esc(name)}</h1>
           <p class="sub">${esc(sub)}</p>
         </div>
-        <button class="cog" type="button" data-action="settings" aria-label="Settings">
+        <button class="cog" type="button" data-action="settings" aria-label="${t("common.settings")}">
           ${ic("settings", 28)}
         </button>
       </header>
 
-      <ll-card class="card" heading="Profile">
-        <ll-field name="name" label="Name" flush value="${esc(baby.name)}"></ll-field>
-        <ll-field name="born" label="Birthday" type="date" value="${esc(baby.born)}"></ll-field>
+      <ll-card class="card" heading="${t("baby.profile")}">
+        <ll-field name="name" label="${t("baby.name")}" flush value="${esc(baby.name)}"></ll-field>
+        <ll-field name="born" label="${t("baby.birthday")}" type="date" value="${esc(baby.born)}"></ll-field>
       </ll-card>
 
-      <ll-card class="card" heading="Your data">
+      <ll-card class="card" heading="${t("baby.yourData")}">
         <div class="chips">
-          <button class="chip" type="button" data-action="export">Export to file</button>
-          <button class="chip delete-button" type="button" data-action="delete-all">Delete everything</button>
+          <button class="chip" type="button" data-action="export">${t("baby.export")}</button>
+          <button class="chip delete-button" type="button" data-action="delete-all">${t("baby.deleteEverything")}</button>
         </div>
-        <p class="note">Everything is stored on this device. Nothing is sent anywhere.</p>
+        <p class="note">${t("baby.localNote")}</p>
       </ll-card>
     `;
   }
@@ -72,6 +75,7 @@ export class LlBaby extends LLComponent {
 
   protected subscribe(): void {
     this.watch(store);
+    this.watchLanguage();
 
     this.addEventListener("change", (event) => {
       const input = event.target as HTMLInputElement;
@@ -160,20 +164,28 @@ export class LlBaby extends LLComponent {
     try {
       csv = await store.repo.csv();
     } catch (error) {
-      window.alert(`Export failed: ${error instanceof Error ? error.message : error}`);
+      window.alert(
+        t("baby.exportFailed", {
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
       return;
     }
     try {
       const path = await save({
-        title: "Export Little Log",
+        title: t("baby.exportDialogTitle"),
         defaultPath: "little-log.csv",
         filters: [{ name: "CSV", extensions: ["csv"] }],
       });
       if (!path) return;
       await writeTextFile(path, csv);
-      button.textContent = "Exported ✓";
+      button.textContent = t("baby.exported");
     } catch (error) {
-      window.alert(`Export failed: ${error instanceof Error ? error.message : error}`);
+      window.alert(
+        t("baby.exportFailed", {
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
     }
   }
 
@@ -182,15 +194,15 @@ export class LlBaby extends LLComponent {
     if (!button) return;
     if (!this.deleteArmed) {
       this.deleteArmed = true;
-      button.textContent = "Tap again to confirm";
+      button.textContent = t("baby.confirmDelete");
       return;
     }
     this.deleteArmed = false;
     try {
       await store.deleteAll();
-      button.textContent = "Delete everything";
+      button.textContent = t("baby.deleteEverything");
     } catch {
-      button.textContent = "Failed — try again";
+      button.textContent = t("baby.deleteFailed");
     }
   }
 }
@@ -202,13 +214,8 @@ function initialOf(name: string): string {
 
 /** "19 Oct 2026" for the header line, read as a local date. */
 function bornStr(born: string): string {
-  const [year, month, day] = born.split("-").map(Number);
-  const date = year && month && day ? new Date(year, month - 1, day) : new Date(born);
-  return date.toLocaleDateString([], {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const date = moment(born, "YYYY-MM-DD", true);
+  return (date.isValid() ? date : moment(born)).format("ll");
 }
 
 defineComponent("ll-baby", LlBaby);

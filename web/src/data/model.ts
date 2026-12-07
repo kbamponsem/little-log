@@ -1,4 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
+import { t } from "../i18n";
 
 /* ------------------------------------------------------------ value types */
 
@@ -110,12 +111,28 @@ export interface SyncStatus {
   /** Totals for the last completed round. */
   received: number;
   sent: number;
+  /** Events the last round could not store. */
+  rejected: number;
   peers: SyncPeer[];
   error: string | null;
 }
 
+/**
+ * The Android rendezvous schedule. `supported` is false on desktop, where the
+ * card is hidden.
+ */
+export interface RendezvousSettings {
+  supported: boolean;
+  enabled: boolean;
+  intervalMinutes: number;
+  exactAlarmAllowed: boolean;
+  /** The next slot, epoch millis, when one is booked. */
+  nextAt?: number | null;
+  minIntervalMinutes: number;
+}
+
 /** What started a sync round. */
-export type SyncTrigger = "foreground" | "background" | "join";
+export type SyncTrigger = "foreground" | "background" | "join" | "rendezvous";
 
 /** One peer inside a logged round. */
 export interface SyncLogPeer {
@@ -132,6 +149,10 @@ export interface SyncLogEntry {
   trigger: SyncTrigger;
   received: number;
   sent: number;
+  /** Events the peer offered that this device could not store. */
+  rejected: number;
+  /** How many identical failures this row stands for (1 normally). */
+  count: number;
   peers: SyncLogPeer[];
   error: string | null;
 }
@@ -156,6 +177,13 @@ export type NewEntry = Pick<Entry, "kind" | "occurred_at"> & Partial<Entry>;
 
 /* ------------------------------------------------------------ option lists */
 
+/**
+ * One choice in a chip group.
+ *
+ * `label` is an i18n key (see `src/i18n/locales`), not display text: the lists
+ * below are built once at module load, while the language can change at any
+ * time. Render it through `labelOf()` or i18next's `t()`.
+ */
 export interface Labeled<T extends string> {
   id: T;
   label: string;
@@ -171,93 +199,93 @@ export interface ChoiceOption<T extends string = string> extends Labeled<T> {
 }
 
 export const FEED_KINDS: ChoiceOption<FeedKind>[] = [
-  { id: "breast_left", label: "Breast left", icon: "breast_left" },
-  { id: "breast_right", label: "Breast right", icon: "breast_right" },
-  { id: "bottle", label: "Bottle", icon: "milk" },
-  { id: "solids", label: "Solids", icon: "utensils" },
+  { id: "breast_left", label: "option.feed.breast_left", icon: "breast_left" },
+  { id: "breast_right", label: "option.feed.breast_right", icon: "breast_right" },
+  { id: "bottle", label: "option.feed.bottle", icon: "milk" },
+  { id: "solids", label: "option.feed.solids", icon: "utensils" },
 ];
 
 export const DIAPER_TYPES: ChoiceOption<DiaperType>[] = [
-  { id: "pee", label: "Pee", icon: "droplet" },
-  { id: "poop", label: "Poop", icon: "poop" },
-  { id: "both", label: "Both", icons: ["droplet", "poop"] },
+  { id: "pee", label: "option.diaper.pee", icon: "droplet" },
+  { id: "poop", label: "option.diaper.poop", icon: "poop" },
+  { id: "both", label: "option.diaper.both", icons: ["droplet", "poop"] },
 ];
 
 export const PEE_SHADES: Labeled<PeeShade>[] = [
-  { id: "pale", label: "Pale" },
-  { id: "normal", label: "Normal" },
-  { id: "dark", label: "Dark" },
+  { id: "pale", label: "option.peeShade.pale" },
+  { id: "normal", label: "option.peeShade.normal" },
+  { id: "dark", label: "option.peeShade.dark" },
 ];
 
 export const AMOUNTS: Labeled<Amount>[] = [
-  { id: "small", label: "Small" },
-  { id: "medium", label: "Medium" },
-  { id: "large", label: "Large" },
+  { id: "small", label: "option.amount.small" },
+  { id: "medium", label: "option.amount.medium" },
+  { id: "large", label: "option.amount.large" },
 ];
 
 export const POOP_COLORS: ChoiceOption<PoopColor>[] = [
-  { id: "mustard", label: "Mustard", dot: "#d4a82a" },
-  { id: "yellow", label: "Yellow", dot: "#e6cf4a" },
-  { id: "green", label: "Green", dot: "#5a7a2a" },
-  { id: "brown", label: "Brown", dot: "#6b4423" },
-  { id: "dark", label: "Dark", dot: "#2a1a10" },
-  { id: "pale", label: "Pale", dot: "#d9d2b8" },
-  { id: "red_streaked", label: "Red-streaked", dot: "#a8322d" },
+  { id: "mustard", label: "option.poopColor.mustard", dot: "#d4a82a" },
+  { id: "yellow", label: "option.poopColor.yellow", dot: "#e6cf4a" },
+  { id: "green", label: "option.poopColor.green", dot: "#5a7a2a" },
+  { id: "brown", label: "option.poopColor.brown", dot: "#6b4423" },
+  { id: "dark", label: "option.poopColor.dark", dot: "#2a1a10" },
+  { id: "pale", label: "option.poopColor.pale", dot: "#d9d2b8" },
+  { id: "red_streaked", label: "option.poopColor.red_streaked", dot: "#a8322d" },
 ];
 
 export const CONSISTENCIES: Labeled<Consistency>[] = [
-  { id: "liquid", label: "Liquid" },
-  { id: "runny", label: "Runny" },
-  { id: "soft", label: "Soft" },
-  { id: "pasty", label: "Pasty" },
-  { id: "firm", label: "Firm" },
-  { id: "hard", label: "Hard" },
+  { id: "liquid", label: "option.consistency.liquid" },
+  { id: "runny", label: "option.consistency.runny" },
+  { id: "soft", label: "option.consistency.soft" },
+  { id: "pasty", label: "option.consistency.pasty" },
+  { id: "firm", label: "option.consistency.firm" },
+  { id: "hard", label: "option.consistency.hard" },
 ];
 
 export const SLEEP_LOCATIONS: Labeled<SleepLocation>[] = [
-  { id: "crib", label: "Crib" },
-  { id: "arms", label: "Arms" },
-  { id: "stroller", label: "Stroller" },
-  { id: "car", label: "Car" },
-  { id: "parents_bed", label: "Parents’ bed" },
+  { id: "crib", label: "option.sleepLocation.crib" },
+  { id: "arms", label: "option.sleepLocation.arms" },
+  { id: "stroller", label: "option.sleepLocation.stroller" },
+  { id: "car", label: "option.sleepLocation.car" },
+  { id: "parents_bed", label: "option.sleepLocation.parents_bed" },
 ];
 
 export const WAKE_MOODS: Labeled<WakeMood>[] = [
-  { id: "calm", label: "Calm" },
-  { id: "fussy", label: "Fussy" },
-  { id: "cried", label: "Cried" },
+  { id: "calm", label: "option.wakeMood.calm" },
+  { id: "fussy", label: "option.wakeMood.fussy" },
+  { id: "cried", label: "option.wakeMood.cried" },
 ];
 
 export const MOODS: ChoiceOption<Mood>[] = [
-  { id: "happy", label: "Happy", icon: "laugh" },
-  { id: "content", label: "Content", icon: "smile" },
-  { id: "fussy", label: "Fussy", icon: "annoyed" },
-  { id: "unwell", label: "Unwell", icon: "thermometer" },
-  { id: "hard_day", label: "Hard day", icon: "frown" },
+  { id: "happy", label: "option.mood.happy", icon: "laugh" },
+  { id: "content", label: "option.mood.content", icon: "smile" },
+  { id: "fussy", label: "option.mood.fussy", icon: "annoyed" },
+  { id: "unwell", label: "option.mood.unwell", icon: "thermometer" },
+  { id: "hard_day", label: "option.mood.hard_day", icon: "frown" },
 ];
 
 export const THEMES: Labeled<Theme>[] = [
-  { id: "auto", label: "Auto" },
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
+  { id: "auto", label: "option.theme.auto" },
+  { id: "light", label: "option.theme.light" },
+  { id: "dark", label: "option.theme.dark" },
 ];
 
 export const INVITE_ROLES: Labeled<Extract<Role, "co_parent" | "caregiver">>[] = [
-  { id: "co_parent", label: "Co-parent" },
-  { id: "caregiver", label: "Caregiver" },
+  { id: "co_parent", label: "option.inviteRole.co_parent" },
+  { id: "caregiver", label: "option.inviteRole.caregiver" },
 ];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: "Owner",
-  co_parent: "Co-parent · edit all",
-  caregiver: "Caregiver · view and add",
+  owner: "option.role.owner",
+  co_parent: "option.role.co_parent",
+  caregiver: "option.role.caregiver",
 };
 
 export const TABS: Array<{ id: TabName; icon: string; label: string }> = [
-  { id: "today", icon: "house", label: "Today" },
-  { id: "hist", icon: "book-open", label: "History" },
-  { id: "trend", icon: "chart-column", label: "Trends" },
-  { id: "baby", icon: "baby", label: "Baby" },
+  { id: "today", icon: "house", label: "option.tab.today" },
+  { id: "hist", icon: "book-open", label: "option.tab.hist" },
+  { id: "trend", icon: "chart-column", label: "option.tab.trend" },
+  { id: "baby", icon: "baby", label: "option.tab.baby" },
 ];
 
 /** Poop colours worth mentioning to a pediatrician. */
@@ -269,7 +297,8 @@ export function labelOf<T extends string>(
   options: readonly Labeled<T>[],
   id: T | null | undefined,
 ): string {
-  return options.find((option) => option.id === id)?.label ?? (id ?? "");
+  const label = options.find((option) => option.id === id)?.label;
+  return label ? t(label) : (id ?? "");
 }
 
 /** Build a fully-populated entry with device-generated UUIDv7 id (idempotent writes). */

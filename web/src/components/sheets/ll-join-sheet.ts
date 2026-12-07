@@ -3,6 +3,7 @@ import { defineComponent } from "../../core/component";
 import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
 import type { JoinProgress } from "../../data/model";
+import { t } from "../../i18n";
 import "./ll-join-sheet.css";
 
 /** How often to ask whether we have been let in. */
@@ -28,18 +29,18 @@ export class LlJoinSheet extends LLSheet {
   protected template(): string {
     return `
       ${closeButton()}
-      <h3>Join a household</h3>
+      <h3>${t("joinSheet.title")}</h3>
       <div class="scanner" data-slot="scanner">
         <video data-role="video" playsinline muted></video>
-        <p class="note" data-slot="scan-note">Point the camera at the other parent's code.</p>
+        <p class="note" data-slot="scan-note">${t("joinSheet.scanNote")}</p>
       </div>
-      <div class="grp">Or paste their invite link</div>
-      <ll-field name="link" label="Invite link" multiline></ll-field>
+      <div class="grp">${t("joinSheet.orPaste")}</div>
+      <ll-field name="link" label="${t("joinSheet.link")}" multiline></ll-field>
       <p class="note" data-slot="status" hidden></p>
       <p class="err" hidden></p>
-      <button class="go" type="button" data-action="join">Join</button>
+      <button class="go" type="button" data-action="join">${t("joinSheet.join")}</button>
       <button class="chip scan-again" type="button" data-action="scan" hidden>
-        Scan again
+        ${t("joinSheet.scanAgain")}
       </button>
     `;
   }
@@ -79,10 +80,7 @@ export class LlJoinSheet extends LLSheet {
     } catch {
       // No camera, or the webview refused it: the link below still works.
       this.stream = null;
-      if (note) {
-        note.textContent =
-          "No camera available. Paste the invite link below — it does the same thing.";
-      }
+      if (note) note.textContent = t("joinSheet.noCamera");
     }
   }
 
@@ -134,14 +132,14 @@ export class LlJoinSheet extends LLSheet {
     if (this.busy) return;
     const trimmed = (link ?? "").trim();
     if (!trimmed) {
-      this.error("Scan a code, or paste the invite link.");
+      this.error(t("joinSheet.needLink"));
       return;
     }
 
     this.busy = true;
     this.error(null);
     this.stopCamera();
-    this.status("Asking…");
+    this.status(t("joinSheet.asking"));
 
     try {
       await this.store.repo.requestJoin(trimmed);
@@ -149,7 +147,10 @@ export class LlJoinSheet extends LLSheet {
 
       if (answer.state === "accepted") {
         await this.store.refresh();
-        ui.toast("success", answer.message);
+        ui.toast(
+          "success",
+          t("joinSheet.joined", { name: this.store.baby.name || t("common.baby") }),
+        );
         // If the first-run intro is up, the child has now arrived and there is
         // nothing left to ask — finish it before the sheet unmounts.
         this.emit("ll-welcome-done");
@@ -159,8 +160,10 @@ export class LlJoinSheet extends LLSheet {
 
       // Declined, or nobody answered in time.
       this.status(null);
-      this.error(answer.message);
-      ui.toast("error", answer.message);
+      const declined =
+        answer.state === "declined" ? t("joinSheet.declined") : answer.message;
+      this.error(declined);
+      ui.toast("error", declined);
     } catch (error) {
       const message = this.message(error);
       this.status(null);
@@ -203,9 +206,9 @@ export class LlJoinSheet extends LLSheet {
       const progress = await this.store.repo.pollJoin(link);
       if (progress.state !== "pending") return progress;
       if (Date.now() >= deadline) {
-        return { state: "pending", message: "Nobody has accepted yet. Try again shortly." };
+        return { state: "pending", message: t("joinSheet.nobodyAccepted") };
       }
-      this.status(progress.message);
+      this.status(t("joinSheet.waiting"));
       await new Promise((resolve) => window.setTimeout(resolve, POLL_MS));
     }
   }
@@ -218,7 +221,7 @@ export class LlJoinSheet extends LLSheet {
       slot.hidden = !message;
       slot.textContent = message ?? "";
     }
-    if (button) button.textContent = message ?? "Join";
+    if (button) button.textContent = message ?? t("joinSheet.join");
   }
 }
 

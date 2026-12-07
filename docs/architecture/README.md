@@ -98,11 +98,18 @@ reachable peer on the baby's topic; anti-entropy closes any gap afterwards.
 
 Open `06-gossip-animated.svg` directly to watch the event propagate.
 
+## 7. The rendezvous — state machines and proof
+
+The closed-app path is an epoch-aligned exact alarm, a short sync window, and
+two peers that both dial and accept. Its schedule, window, foreground-manager
+and meeting state machines, plus the safety and liveness proof, are in
+[07-rendezvous-proof.md](07-rendezvous-proof.md).
+
 ## What already exists in the code
 
 The model above is the target in `PLAN.md`. This table is what the tree actually
 contains; every claim names the path it can be checked against. Last checked
-against the code on 2026-11-27.
+against the code on 2026-12-07.
 
 | Element in the diagrams | Where | Status |
 |---|---|---|
@@ -115,6 +122,7 @@ against the code on 2026-11-27.
 | Widget action queue | `crates/core/src/pending.rs` | done |
 | iroh QUIC endpoint: dial-by-key, invite addresses, relay fallback | `crates/sync/src/endpoint.rs` | done |
 | Anti-entropy: version-vector exchange per topic, join handshake | `crates/sync/src/protocol.rs` | done; covered by `crates/sync/tests/join.rs` |
+| Epoch-aligned rendezvous (closed app): exact alarm, short dataSync window, both sides dial and accept | `app/src-tauri/src/sync/rendezvous.rs`, `app/src-tauri/gen/android/app/src/main/java/app/littlelog/sync/Rendezvous.kt` | done; state machines and proof in [`07-rendezvous-proof.md`](07-rendezvous-proof.md) |
 | Gossip fan-out (§6) | — | not started |
 | mDNS LAN discovery | — | not started |
 | Always-on peer | `peer/` | not started (phase 5) |

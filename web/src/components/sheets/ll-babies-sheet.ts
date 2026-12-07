@@ -3,6 +3,7 @@ import { closeButton, LLSheet } from "../../core/sheet";
 import { ui } from "../../core/ui-store";
 import { ageStr, esc } from "../../format";
 import type { Baby } from "../../data/model";
+import { t } from "../../i18n";
 import "./ll-babies-sheet.css";
 
 /**
@@ -22,13 +23,13 @@ export class LlBabiesSheet extends LLSheet {
     const babies = this.store.babies;
     const rows = babies.length
       ? babies.map((baby) => row(baby, baby.id === current.id)).join("")
-      : `<p class="note">No children yet.</p>`;
+      : `<p class="note">${t("babiesSheet.empty")}</p>`;
 
     return `
       ${closeButton()}
-      <h3>Who are you logging for?</h3>
+      <h3>${t("babiesSheet.title")}</h3>
       <div class="babies">${rows}</div>
-      <button class="add-baby" type="button" data-action="add">+ Add baby</button>
+      <button class="add-baby" type="button" data-action="add">${t("babiesSheet.add")}</button>
     `;
   }
 
@@ -63,8 +64,8 @@ function row(baby: Baby, current: boolean): string {
   return `
     <button class="baby" type="button" data-baby="${esc(baby.id ?? "")}"
             ${current ? 'aria-current="true"' : ""}>
-      <span class="baby-name">${esc(baby.name || "Baby")}</span>
-      <span class="baby-age">${baby.born ? esc(ageStr(baby.born)) : "No birthday yet"}</span>
+      <span class="baby-name">${esc(baby.name || t("common.baby"))}</span>
+      <span class="baby-age">${baby.born ? esc(ageStr(baby.born)) : t("common.noBirthdayYet")}</span>
     </button>
   `;
 }

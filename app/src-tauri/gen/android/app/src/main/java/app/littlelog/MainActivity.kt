@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import app.littlelog.sync.SyncWorker
+import app.littlelog.sync.Rendezvous
 import app.littlelog.timer.SessionTimers
 import app.littlelog.widget.WidgetActions
 import app.littlelog.widget.WidgetPaths
@@ -23,10 +23,22 @@ class MainActivity : TauriActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // KEEP inside schedule() means this cannot reset an existing schedule.
-        SyncWorker.schedule(applicationContext)
+        // Upgrade path: the periodic WorkManager sync is gone.
+        Rendezvous.cancelLegacyWorker(applicationContext)
         handOffWidgetAction(intent)
         askForNotificationPermission()
+    }
+
+    /**
+     * Repair the rendezvous schedule on every resume.
+     *
+     * This is how granting the exact-alarm permission takes effect without a
+     * restart, and how a schedule lost to an aggressive battery manager comes
+     * back. `schedule()` is a no-op when the toggle is off.
+     */
+    override fun onResume() {
+        super.onResume()
+        Rendezvous.schedule(applicationContext)
     }
 
     /**

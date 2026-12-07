@@ -1,5 +1,6 @@
 import { Observable } from "../core/observable";
 import { isToday } from "../format";
+import { t } from "../i18n";
 import type { Baby, Entry, EntryKind, MoodSchedule, NewEntry, Theme } from "./model";
 import { DEFAULT_MOOD_SCHEDULE, newEntry } from "./model";
 import { Repository } from "./repository";
@@ -39,7 +40,7 @@ export class AppStore extends Observable<AppStore> {
    */
   get baby(): Baby {
     const pointed = this.babies.find((baby) => baby.id === this.currentBabyId);
-    return pointed ?? this.babies[0] ?? { name: "Baby", born: "" };
+    return pointed ?? this.babies[0] ?? { name: t("common.baby"), born: "" };
   }
 
   /**

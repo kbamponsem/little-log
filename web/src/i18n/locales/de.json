@@ -1,0 +1,503 @@
+{
+  "common": {
+    "appName": "Little Log",
+    "baby": "Baby",
+    "add": "Hinzufügen",
+    "addAnother": "Weiteres hinzufügen",
+    "added": "Hinzugefügt",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "copy": "Kopieren",
+    "copied": "Kopiert ✓",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "delete": "Löschen",
+    "or": "oder",
+    "settings": "Einstellungen",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "now": "jetzt",
+    "never": "nie",
+    "on": "An",
+    "off": "Aus",
+    "unavailable": "nicht verfügbar",
+    "unknownDevice": "Unbekanntes Gerät",
+    "notYetBorn": "Noch nicht geboren",
+    "noBirthdayYet": "Noch kein Geburtstag",
+    "somethingWentWrong": "Etwas ist schiefgelaufen",
+    "photoFrom": "Foto von {{time}}",
+    "previousDay": "Vorheriger Tag",
+    "nextDay": "Nächster Tag"
+  },
+  "age": {
+    "day": "1 Tag alt",
+    "days": "{{count}} Tage alt",
+    "weeks": "{{count}} Wochen alt",
+    "months": "{{count}} Monate alt"
+  },
+  "format": {
+    "duration": "{{hours}} Std. {{minutes}} Min.",
+    "agoJustNow": "gerade eben",
+    "agoMinutes": "vor {{count}} Min.",
+    "agoHours": "vor {{hours}} Std. {{minutes}} Min.",
+    "agoDays": "vor {{count}} T.",
+    "slept": "{{duration}} geschlafen",
+    "range": "{{start}} bis {{end}}",
+    "feedingNow": "Fütterung läuft",
+    "pee": "Urin: {{detail}}",
+    "poop": "Stuhl: {{detail}}"
+  },
+  "entry": {
+    "sleep": "Schlaf",
+    "feed": "Mahlzeit",
+    "mood": "Stimmung",
+    "diaper": "Windel"
+  },
+  "option": {
+    "feed": {
+      "breast_left": "Linke Brust",
+      "breast_right": "Rechte Brust",
+      "bottle": "Flasche",
+      "solids": "Beikost"
+    },
+    "diaper": {
+      "pee": "Urin",
+      "poop": "Stuhl",
+      "both": "Beides"
+    },
+    "peeShade": {
+      "pale": "Hell",
+      "normal": "Normal",
+      "dark": "Dunkel"
+    },
+    "amount": {
+      "small": "Wenig",
+      "medium": "Mittel",
+      "large": "Viel"
+    },
+    "poopColor": {
+      "mustard": "Senf",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "brown": "Braun",
+      "dark": "Dunkel",
+      "pale": "Hell",
+      "red_streaked": "Rötlich gestreift"
+    },
+    "consistency": {
+      "liquid": "Flüssig",
+      "runny": "Dünnflüssig",
+      "soft": "Weich",
+      "pasty": "Pastig",
+      "firm": "Fest",
+      "hard": "Hart"
+    },
+    "sleepLocation": {
+      "crib": "Gitterbett",
+      "arms": "Auf dem Arm",
+      "stroller": "Kinderwagen",
+      "car": "Auto",
+      "parents_bed": "Elternbett"
+    },
+    "wakeMood": {
+      "calm": "Ruhig",
+      "fussy": "Quengelig",
+      "cried": "Geweint"
+    },
+    "mood": {
+      "happy": "Fröhlich",
+      "content": "Zufrieden",
+      "fussy": "Quengelig",
+      "unwell": "Unwohl",
+      "hard_day": "Schwerer Tag"
+    },
+    "theme": {
+      "auto": "Automatisch",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "inviteRole": {
+      "co_parent": "Co-Elternteil",
+      "caregiver": "Betreuungsperson"
+    },
+    "role": {
+      "owner": "Inhaber:in",
+      "co_parent": "Co-Elternteil · alles bearbeiten",
+      "caregiver": "Betreuungsperson · ansehen und hinzufügen"
+    },
+    "tab": {
+      "today": "Heute",
+      "hist": "Verlauf",
+      "trend": "Trends",
+      "baby": "Baby"
+    }
+  },
+  "today": {
+    "dailyCheckin": "Täglicher Check-in",
+    "howHasBabyFeltToday": "Wie hat sich das Baby heute gefühlt?",
+    "logMood": "Stimmung erfassen",
+    "pastNap": "Vergangenes Nickerchen erfassen",
+    "stats": {
+      "feeds": "Mahlzeiten",
+      "slept": "Schlaf",
+      "diapers": "Windeln"
+    },
+    "feed": {
+      "title": "Mahlzeit",
+      "running": "Fütterung",
+      "last": "Zuletzt: {{ago}}",
+      "empty": "Noch keine Mahlzeiten"
+    },
+    "sleep": {
+      "title": "Schlaf",
+      "wake": "Aufwachen",
+      "tap": "Tippen, wenn das Baby einschläft"
+    },
+    "diaper": {
+      "title": "Windel",
+      "last": "Zuletzt: {{ago}}",
+      "empty": "Noch keine Windeln"
+    },
+    "mood": {
+      "title": "Stimmung",
+      "last": "Zuletzt: {{mood}} · {{ago}}",
+      "empty": "Wie war der Tag?"
+    },
+    "startSleepFailed": "Schlaf konnte nicht gestartet werden: {{error}}"
+  },
+  "history": {
+    "title": "Verlauf",
+    "filter": {
+      "all": "Alle",
+      "feed": "Mahlzeiten",
+      "sleep": "Schlaf",
+      "diaper": "Windeln",
+      "mood": "Stimmung",
+      "photo": "Fotos"
+    },
+    "empty": {
+      "all": {
+        "title": "Nichts erfasst",
+        "body": "Einträge, die du heute hinzufügst, erscheinen hier."
+      },
+      "feed": {
+        "title": "Keine Mahlzeiten",
+        "body": "An diesem Tag wurden keine Mahlzeiten erfasst."
+      },
+      "sleep": {
+        "title": "Kein Schlaf",
+        "body": "An diesem Tag wurde kein Schlaf erfasst."
+      },
+      "diaper": {
+        "title": "Keine Windeln",
+        "body": "An diesem Tag wurden keine Windeln erfasst."
+      },
+      "mood": {
+        "title": "Keine Stimmung",
+        "body": "An diesem Tag wurde keine Stimmung erfasst."
+      }
+    },
+    "noPhotos": "An diesem Tag keine Fotos.",
+    "entries_one": "{{count}} Eintrag",
+    "entries_other": "{{count}} Einträge"
+  },
+  "trends": {
+    "title": "Trends",
+    "chartType": "Diagrammtyp",
+    "timeRange": "Zeitraum",
+    "chartAria": "Diagramm: {{label}}",
+    "range": {
+      "week": "Woche",
+      "month": "Monat",
+      "quarter": "3 Monate",
+      "year": "Jahr"
+    },
+    "summary": {
+      "week": "Letzte 7 Tage",
+      "month": "Letzte 30 Tage",
+      "quarter": "Letzte 13 Wochen",
+      "year": "Letzte 12 Monate"
+    },
+    "type": {
+      "bar": "Balken",
+      "line": "Linie"
+    },
+    "metric": {
+      "feeds": "Mahlzeiten",
+      "sleep": "Schlaf",
+      "diapers": "Windeln"
+    },
+    "unit": {
+      "feed_one": "Mahlzeit",
+      "feed_other": "Mahlzeiten",
+      "diaper_one": "Windel",
+      "diaper_other": "Windeln",
+      "h": "Std.",
+      "ml": "ml",
+      "min": "Min."
+    },
+    "timeBetweenFeeds": "Zeit zwischen Mahlzeiten",
+    "onAverage": "im Durchschnitt",
+    "notEnough": "Noch nicht genug Daten",
+    "notEnoughBody": "Erfasse mindestens zwei Mahlzeiten in diesem Zeitraum, dann erscheint hier der durchschnittliche Abstand.",
+    "poopColours": "Stuhl-Farben",
+    "noPoop": "In diesem Zeitraum wurden keine Stuhl-Farben erfasst.",
+    "poopWarning": "Roter, schwarzer oder heller Stuhl sollte mit der Kinderärztin oder dem Kinderarzt besprochen werden.",
+    "feedAmount": "Futtermenge",
+    "bottle": "Flasche",
+    "nursing": "Stillen",
+    "noFeedAmounts": "In diesem Zeitraum wurden keine Futter-Mengen erfasst",
+    "feedMeasure": "Futter-Messwert",
+    "weekOf": "Woche ab {{date}}",
+    "readingTotal": "{{reading}} insgesamt",
+    "readingPerDay": "{{value}} {{unit}} / Tag",
+    "readingAverage": "im Schnitt {{value}} {{unit}} pro Tag",
+    "feedAmountSubtitle": "{{measure}}: {{value}} {{unit}}/Tag"
+  },
+  "baby": {
+    "changePhoto": "Profilbild ändern",
+    "born": "{{age}} · geboren am {{date}}",
+    "profile": "Profil",
+    "name": "Name",
+    "birthday": "Geburtstag",
+    "yourData": "Deine Daten",
+    "export": "In Datei exportieren",
+    "deleteEverything": "Alles löschen",
+    "localNote": "Alles wird auf diesem Gerät gespeichert. Nichts wird irgendwohin gesendet.",
+    "exportDialogTitle": "Little Log exportieren",
+    "exported": "Exportiert ✓",
+    "confirmDelete": "Zum Bestätigen erneut tippen",
+    "deleteFailed": "Fehlgeschlagen — erneut versuchen",
+    "exportFailed": "Export fehlgeschlagen: {{error}}"
+  },
+  "welcome": {
+    "appearance": "Darstellung",
+    "title": "Für wen erfassen wir?",
+    "sub": "Füge dein Baby hinzu — oder mehrere. Alles, was du erfasst, gehört zu einem Kind, und jedes hat seine eigenen Mahlzeiten, Schlafphasen und Windeln.",
+    "note": "Alles, was du erfasst, wird auf diesem Gerät gespeichert. Nichts wird irgendwohin gesendet, und es gibt kein Konto zu erstellen.",
+    "start": "Erfassen starten",
+    "join": "Mit einem Code beitreten",
+    "joinNote": "Du erfasst schon auf einem anderen Telefon — etwa dem deiner Partnerin oder deines Partners? Tritt diesem Log bei: Scanne den Einladungscode oder füge den Link ein.",
+    "addedWithBirthday": "{{name}} · geboren am {{born}}",
+    "couldNotAdd": "{{name}} konnte nicht hinzugefügt werden: {{error}}"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "sharing": "Teilen",
+    "inviteSomeone": "Jemanden einladen",
+    "showInvite": "Einladungscode anzeigen",
+    "sharingNote": "Co-Eltern können alles bearbeiten; Betreuungspersonen können ansehen und Einträge hinzufügen. Der Code enthält den Schlüssel dieses Kindes – zeige ihn nur Personen, denen du vertraust.",
+    "orJoin": "Oder dem Log von jemand anderem beitreten",
+    "joinWithCode": "Mit einem Code beitreten",
+    "sync": "Synchronisierung",
+    "notSyncedYet": "Noch nicht synchronisiert.",
+    "syncNow": "Jetzt synchronisieren",
+    "viewLog": "Protokoll anzeigen",
+    "syncNote": "Die Synchronisierung läuft beim Öffnen der App, nach jedem Eintrag und unter Android alle 15 Minuten im Hintergrund, wenn ein Netzwerk verfügbar ist. Ein Peer ist ein anderes Telefon, das dieses Log teilt.",
+    "dailyCheckin": "Täglicher Check-in",
+    "moodReminder": "Stimmungs-Erinnerung",
+    "checkInAt": "Erinnern um",
+    "moodNote": "Zeigt nach dieser Uhrzeit heute eine Check-in-Karte an, wenn noch keine Stimmung erfasst wurde. Nur auf diesem Gerät.",
+    "thisDevice": "Dieses Gerät",
+    "deviceId": "Geräte-ID",
+    "show": "Anzeigen",
+    "hide": "Ausblenden",
+    "appearance": "Darstellung",
+    "language": "Sprache",
+    "deviceNote": "Der Schlüssel dieses Geräts wird beim ersten Öffnen hier erzeugt und verlässt es nie – deshalb gibt es kein Passwort und keine Anmeldung. Er kann nicht wiederhergestellt werden; halte daher ein zweites Gerät synchron, um das Log zu sichern.",
+    "syncUnavailable": "Synchronisierungsstatus nicht verfügbar.",
+    "syncing": "Synchronisiere…",
+    "syncingPeers": "Synchronisiere… {{done}}/{{total}} Peers",
+    "lastSynced": "Zuletzt synchronisiert: {{ago}}{{moved}}",
+    "moved": " · {{received}} rein, {{sent}} raus",
+    "syncStarted": "Synchronisierung gestartet.",
+    "noPeers": "Noch keine Peers. Lade jemanden ein oder tritt seinem Log bei.",
+    "peerError": "Dieses Gerät ist nicht erreichbar.",
+    "peerOk": "Zuletzt synchronisiert: {{ago}} · {{received}} rein, {{sent}} raus",
+    "peerIdle": "Noch nicht synchronisiert",
+    "removePeer": "Entfernen",
+    "removePeerNamed": "{{device}} entfernen",
+    "confirmRemovePeer": "{{device}} entfernen?",
+    "peerRemoved": "Gerät entfernt.",
+    "wantsToJoin": "{{device}}… möchte beitreten",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "theyCanJoin": "Die Person kann jetzt beitreten.",
+    "declined": "Abgelehnt.",
+    "noCaregivers": "Noch keine Betreuungspersonen.",
+    "ago": {
+      "never": "nie",
+      "justNow": "gerade eben",
+      "seconds": "vor {{count}} Sek.",
+      "minutes": "vor {{count}} Min.",
+      "hours": "vor {{count}} Std.",
+      "days": "vor {{count}} T."
+    }
+  },
+  "feedSheet": {
+    "title": "Fütterung",
+    "live": "{{kind}} · {{elapsed}}",
+    "stop": "Fütterung beenden",
+    "whatKind": "Welche Art?",
+    "minutes": "Minuten",
+    "amountMl": "Menge (ml)",
+    "when": "Wann",
+    "notes": "Notizen",
+    "notePlaceholder": "Etwas, das du dir merken möchtest?",
+    "start": "Fütterung starten",
+    "logNow": "Fütterung jetzt erfassen",
+    "alreadyRunning": "Eine Fütterung läuft bereits – beende sie zuerst."
+  },
+  "diaperSheet": {
+    "title": "Windelwechsel",
+    "peeColour": "Urinfarbe",
+    "howMuch": "Wie viel?",
+    "poopColour": "Stuhlfarbe",
+    "consistency": "Konsistenz",
+    "photo": "Foto",
+    "when": "Wann",
+    "notes": "Notizen",
+    "save": "Wechsel jetzt erfassen"
+  },
+  "sleepSheet": {
+    "wokeUp": "Baby ist aufgewacht",
+    "pastNap": "Vergangenes Nickerchen erfassen",
+    "fellAsleep": "Eingeschlafen",
+    "wokeAt": "Aufgewacht",
+    "where": "Wo hat es geschlafen?",
+    "wakingMood": "Stimmung beim Aufwachen",
+    "notes": "Notizen",
+    "save": "Nickerchen speichern",
+    "cancel": "Schlaf abbrechen",
+    "cancelNote": "Versehentlich gestartet? Abbrechen entfernt den laufenden Schlaf, ohne ein Nickerchen zu speichern.",
+    "cancelConfirm": "Zum Abbrechen erneut tippen",
+    "wakeAfterStart": "Die Aufwachzeit muss nach dem Einschlafen liegen."
+  },
+  "moodSheet": {
+    "title": "Wie war der Tag?",
+    "note": "Wie hat sich das Baby insgesamt gefühlt?",
+    "label": "Stimmung",
+    "when": "Wann",
+    "notes": "Notizen",
+    "notePlaceholder": "Etwas, das du dir merken möchtest?",
+    "save": "Stimmung speichern",
+    "pick": "Wähle, wie sich das Baby gefühlt hat."
+  },
+  "detailSheet": {
+    "nap": "Nickerchen",
+    "feeding": "Fütterung",
+    "mood": "Stimmung",
+    "diaper": "Windelwechsel",
+    "photoAlt": "Windel-Foto",
+    "fellAsleep": "Eingeschlafen",
+    "wokeUp": "Aufgewacht",
+    "time": "Zeit",
+    "notes": "Notizen",
+    "save": "Änderungen speichern",
+    "delete": "Eintrag löschen"
+  },
+  "babiesSheet": {
+    "title": "Für wen erfasst du?",
+    "empty": "Noch keine Kinder.",
+    "add": "+ Baby hinzufügen"
+  },
+  "addBabySheet": {
+    "title": "Baby hinzufügen",
+    "name": "Name",
+    "namePlaceholder": "Name",
+    "birthday": "Geburtstag",
+    "add": "Baby hinzufügen",
+    "orJoin": "Oder dem Log von jemand anderem beitreten",
+    "join": "Mit einem Code beitreten",
+    "needsName": "Gib dem Baby einen Namen.",
+    "added": "{{name}} hinzugefügt."
+  },
+  "inviteSheet": {
+    "titleCoParent": "Co-Elternteil einladen",
+    "titleCaregiver": "Betreuungsperson einladen",
+    "making": "Einladung wird erstellt…",
+    "copy": "Stattdessen Link kopieren",
+    "note": "Wer diesen Code hat, kann das Log dieses Kindes lesen und ergänzen – zeige ihn nur Personen, denen du vertraust."
+  },
+  "joinSheet": {
+    "title": "Einem Haushalt beitreten",
+    "scanNote": "Richte die Kamera auf den Code der anderen Person.",
+    "orPaste": "Oder Einladungslink einfügen",
+    "link": "Einladungslink",
+    "join": "Beitreten",
+    "scanAgain": "Erneut scannen",
+    "noCamera": "Keine Kamera verfügbar. Füge den Einladungslink unten ein – das funktioniert genauso.",
+    "needLink": "Scanne einen Code oder füge den Einladungslink ein.",
+    "asking": "Anfrage läuft…",
+    "waiting": "Warte auf Bestätigung…",
+    "nobodyAccepted": "Noch hat niemand angenommen. Versuche es gleich noch einmal.",
+    "declined": "Diese Anfrage wurde abgelehnt.",
+    "joined": "Du bist dem Log von {{name}} beigetreten."
+  },
+  "themeSheet": {
+    "title": "Darstellung",
+    "note": "Nur eine Einstellung für dieses Gerät – sie wird nie mit dem Log übertragen."
+  },
+  "syncLogSheet": {
+    "title": "Synchronisierungsprotokoll",
+    "note": "Letzte Runden auf diesem Gerät, neueste zuerst. Hintergrundrunden folgen dem Android-Zeitplan; Vordergrundrunden laufen beim Öffnen der App, nach einem Eintrag oder über Jetzt synchronisieren.",
+    "loading": "Lädt…",
+    "newer": "Neuer",
+    "older": "Älter",
+    "refresh": "Aktualisieren",
+    "copy": "Kopieren",
+    "empty": "Noch keine Synchronisierungsrunden erfasst. Tippe auf Jetzt synchronisieren oder warte auf den Hintergrundplan.",
+    "page": "Seite {{page}} von {{pages}} · {{count}} Runden",
+    "round_one": "{{count}} Runde",
+    "round_other": "{{count}} Runden",
+    "peer_one": "{{count}} Peer",
+    "peer_other": "{{count}} Peers",
+    "meta": "{{received}} rein · {{sent}} raus · {{peers}}",
+    "peerMeta": "{{received}} rein · {{sent}} raus",
+    "noPeers": "Keine Peers zum Verbinden.",
+    "trigger": {
+      "foreground": "Vordergrund",
+      "background": "Hintergrund",
+      "join": "Beitritt"
+    },
+    "exportTitle": "Little-Log-Synchronisierungsprotokoll",
+    "errorLine": "Fehler: {{error}}"
+  },
+  "joinPrompt": {
+    "title": "Jemand möchte beitreten",
+    "who": "Gerät {{device}}… möchte dem Log von {{child}} als {{role}} beitreten.",
+    "roleOwner": "Inhaber:in",
+    "roleCoParent": "Co-Elternteil",
+    "roleCaregiver": "Betreuungsperson",
+    "note": "Mit Annehmen darf die Person das Log dieses Kindes lesen und Einträge hinzufügen. Nimm nur ein Gerät an, das du kennst.",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "accepted": "Die Person kann jetzt beitreten.",
+    "declined": "Abgelehnt.",
+    "thisChild": "dieses Kind"
+  },
+  "photo": {
+    "add": "Foto hinzufügen",
+    "added": "Foto hinzugefügt ✓",
+    "preview": "Fotovorschau",
+    "couldNotRead": "Foto konnte nicht gelesen werden",
+    "dialogTitle": "Foto hinzufügen",
+    "take": "Foto aufnehmen",
+    "upload": "Datei auswählen"
+  },
+  "chart": {
+    "noData": "Keine Daten in diesem Zeitraum",
+    "measure": "Messwert"
+  },
+  "amountPicker": {
+    "ariaMl": "Futtermenge in Millilitern",
+    "ariaMin": "Futtermenge in Minuten",
+    "valueMl": "{{value}} Milliliter",
+    "valueMin_one": "{{value}} Minute",
+    "valueMin_other": "{{value}} Minuten"
+  },
+  "list": {
+    "empty": "Noch nichts erfasst.",
+    "noPhotos": "Noch keine Fotos."
+  }
+}

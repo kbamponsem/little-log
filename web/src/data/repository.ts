@@ -1,4 +1,4 @@
-import type { Baby, Caregiver, Entry, JoinProgress, JoinRequest, MoodSchedule, Role, SyncLogEntry, SyncStatus, Theme } from "./model";
+import type { Baby, Caregiver, Entry, JoinProgress, JoinRequest, MoodSchedule, RendezvousSettings, Role, SyncLogEntry, SyncStatus, Theme } from "./model";
 import type { StorageAdapter } from "./storage";
 
 /**
@@ -99,8 +99,27 @@ export class Repository {
     return this.adapter.forceSync();
   }
 
+  removePeer(addr: string): Promise<SyncStatus> {
+    return this.adapter.removePeer(addr);
+  }
+
   syncLog(): Promise<SyncLogEntry[]> {
     return this.adapter.syncLog();
+  }
+
+  rendezvousSettings(): Promise<RendezvousSettings> {
+    return this.adapter.rendezvousSettings();
+  }
+
+  saveRendezvousSettings(
+    enabled: boolean,
+    intervalMinutes: number,
+  ): Promise<RendezvousSettings> {
+    return this.adapter.saveRendezvousSettings(enabled, intervalMinutes);
+  }
+
+  openExactAlarmSettings(): Promise<void> {
+    return this.adapter.openExactAlarmSettings();
   }
 
   /* data */

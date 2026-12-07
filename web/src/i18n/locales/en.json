@@ -1,0 +1,522 @@
+{
+  "common": {
+    "appName": "Little Log",
+    "baby": "Baby",
+    "add": "Add",
+    "addAnother": "Add another",
+    "added": "Added",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied ✓",
+    "copyFailed": "Copy failed",
+    "delete": "Delete",
+    "or": "or",
+    "settings": "Settings",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "now": "now",
+    "never": "never",
+    "on": "On",
+    "off": "Off",
+    "unavailable": "unavailable",
+    "unknownDevice": "Unknown device",
+    "notYetBorn": "Not yet born",
+    "noBirthdayYet": "No birthday yet",
+    "somethingWentWrong": "Something went wrong",
+    "photoFrom": "Photo from {{time}}",
+    "previousDay": "Previous day",
+    "nextDay": "Next day"
+  },
+  "age": {
+    "day": "1 day old",
+    "days": "{{count}} days old",
+    "weeks": "{{count}} weeks old",
+    "months": "{{count}} months old"
+  },
+  "format": {
+    "duration": "{{hours}}h {{minutes}}m",
+    "agoJustNow": "just now",
+    "agoMinutes": "{{count}} min ago",
+    "agoHours": "{{hours}}h {{minutes}}m ago",
+    "agoDays": "{{count}}d ago",
+    "slept": "Slept {{duration}}",
+    "range": "{{start}} to {{end}}",
+    "feedingNow": "feeding now",
+    "pee": "Pee: {{detail}}",
+    "poop": "Poop: {{detail}}"
+  },
+  "entry": {
+    "sleep": "Sleep",
+    "feed": "Feed",
+    "mood": "Mood",
+    "diaper": "Diaper"
+  },
+  "option": {
+    "feed": {
+      "breast_left": "Breast left",
+      "breast_right": "Breast right",
+      "bottle": "Bottle",
+      "solids": "Solids"
+    },
+    "diaper": {
+      "pee": "Pee",
+      "poop": "Poop",
+      "both": "Both"
+    },
+    "peeShade": {
+      "pale": "Pale",
+      "normal": "Normal",
+      "dark": "Dark"
+    },
+    "amount": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "poopColor": {
+      "mustard": "Mustard",
+      "yellow": "Yellow",
+      "green": "Green",
+      "brown": "Brown",
+      "dark": "Dark",
+      "pale": "Pale",
+      "red_streaked": "Red-streaked"
+    },
+    "consistency": {
+      "liquid": "Liquid",
+      "runny": "Runny",
+      "soft": "Soft",
+      "pasty": "Pasty",
+      "firm": "Firm",
+      "hard": "Hard"
+    },
+    "sleepLocation": {
+      "crib": "Crib",
+      "arms": "Arms",
+      "stroller": "Stroller",
+      "car": "Car",
+      "parents_bed": "Parents’ bed"
+    },
+    "wakeMood": {
+      "calm": "Calm",
+      "fussy": "Fussy",
+      "cried": "Cried"
+    },
+    "mood": {
+      "happy": "Happy",
+      "content": "Content",
+      "fussy": "Fussy",
+      "unwell": "Unwell",
+      "hard_day": "Hard day"
+    },
+    "theme": {
+      "auto": "Auto",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "inviteRole": {
+      "co_parent": "Co-parent",
+      "caregiver": "Caregiver"
+    },
+    "role": {
+      "owner": "Owner",
+      "co_parent": "Co-parent · edit all",
+      "caregiver": "Caregiver · view and add"
+    },
+    "tab": {
+      "today": "Today",
+      "hist": "History",
+      "trend": "Trends",
+      "baby": "Baby"
+    }
+  },
+  "today": {
+    "dailyCheckin": "Daily check-in",
+    "howHasBabyFeltToday": "How has baby felt today?",
+    "logMood": "Log mood",
+    "pastNap": "Log a past nap",
+    "stats": {
+      "feeds": "feeds",
+      "slept": "slept",
+      "diapers": "diapers"
+    },
+    "feed": {
+      "title": "Feed",
+      "running": "Feeding",
+      "last": "Last: {{ago}}",
+      "empty": "No feeds yet"
+    },
+    "sleep": {
+      "title": "Sleep",
+      "wake": "Wake up",
+      "tap": "Tap when baby falls asleep"
+    },
+    "diaper": {
+      "title": "Diaper",
+      "last": "Last: {{ago}}",
+      "empty": "No changes yet"
+    },
+    "mood": {
+      "title": "Mood",
+      "last": "Last: {{mood}} · {{ago}}",
+      "empty": "How was the day?"
+    },
+    "startSleepFailed": "Could not start sleep: {{error}}"
+  },
+  "history": {
+    "title": "History",
+    "filter": {
+      "all": "All",
+      "feed": "Feeds",
+      "sleep": "Sleep",
+      "diaper": "Diapers",
+      "mood": "Mood",
+      "photo": "Photos"
+    },
+    "empty": {
+      "all": {
+        "title": "Nothing logged",
+        "body": "Entries you add from Today will show up here."
+      },
+      "feed": {
+        "title": "No feeds",
+        "body": "No feeds were logged on this day."
+      },
+      "sleep": {
+        "title": "No sleep",
+        "body": "No sleep was logged on this day."
+      },
+      "diaper": {
+        "title": "No diapers",
+        "body": "No diapers were logged on this day."
+      },
+      "mood": {
+        "title": "No mood",
+        "body": "No mood check-in was logged on this day."
+      }
+    },
+    "noPhotos": "No photos this day.",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries"
+  },
+  "trends": {
+    "title": "Trends",
+    "chartType": "Chart type",
+    "timeRange": "Time range",
+    "chartAria": "{{label}} chart",
+    "range": {
+      "week": "Week",
+      "month": "Month",
+      "quarter": "3 months",
+      "year": "Year"
+    },
+    "summary": {
+      "week": "Last 7 days",
+      "month": "Last 30 days",
+      "quarter": "Last 13 weeks",
+      "year": "Last 12 months"
+    },
+    "type": {
+      "bar": "Bars",
+      "line": "Line"
+    },
+    "metric": {
+      "feeds": "Feeds",
+      "sleep": "Sleep",
+      "diapers": "Diapers"
+    },
+    "unit": {
+      "feed_one": "feed",
+      "feed_other": "feeds",
+      "diaper_one": "diaper",
+      "diaper_other": "diapers",
+      "h": "h",
+      "ml": "ml",
+      "min": "min"
+    },
+    "timeBetweenFeeds": "Time between feeds",
+    "onAverage": "on average",
+    "notEnough": "Not enough data yet",
+    "notEnoughBody": "Log two or more feeds in this range and the average gap appears here.",
+    "poopColours": "Poop colours",
+    "noPoop": "No poop colours logged in this range.",
+    "poopWarning": "Red, black or pale stools are worth mentioning to your pediatrician.",
+    "feedAmount": "Feed amount",
+    "bottle": "Bottle",
+    "nursing": "Nursing",
+    "noFeedAmounts": "No feed amounts logged in this range",
+    "feedMeasure": "Feed measure",
+    "weekOf": "Week of {{date}}",
+    "readingTotal": "{{reading}} total",
+    "readingPerDay": "{{value}} {{unit}} / day",
+    "readingAverage": "{{value}} {{unit}} per day on average",
+    "feedAmountSubtitle": "{{measure}} {{value}} {{unit}}/day"
+  },
+  "baby": {
+    "changePhoto": "Change profile photo",
+    "born": "{{age}} · born {{date}}",
+    "profile": "Profile",
+    "name": "Name",
+    "birthday": "Birthday",
+    "yourData": "Your data",
+    "export": "Export to file",
+    "deleteEverything": "Delete everything",
+    "localNote": "Everything is stored on this device. Nothing is sent anywhere.",
+    "exportDialogTitle": "Export Little Log",
+    "exported": "Exported ✓",
+    "confirmDelete": "Tap again to confirm",
+    "deleteFailed": "Failed — try again",
+    "exportFailed": "Export failed: {{error}}"
+  },
+  "welcome": {
+    "appearance": "Appearance",
+    "title": "Who are we logging?",
+    "sub": "Add your baby — or babies. Everything you log is grouped around a child, and each one keeps its own feeds, sleeps and diapers.",
+    "note": "Everything you log is stored on this device. Nothing is sent anywhere, and there is no account to create.",
+    "start": "Start logging",
+    "join": "Join with a code",
+    "joinNote": "Already logging on another phone — your partner's, say? Join that log instead: scan their invite code, or paste the link.",
+    "addedWithBirthday": "{{name}} · born {{born}}",
+    "couldNotAdd": "Could not add {{name}}: {{error}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "sharing": "Sharing",
+    "inviteSomeone": "Invite someone",
+    "showInvite": "Show invite code",
+    "sharingNote": "Co-parents can edit everything; caregivers can view and add entries. The code carries this child's key, so show it only to someone you trust.",
+    "orJoin": "Or join someone else's",
+    "joinWithCode": "Join with a code",
+    "sync": "Sync",
+    "notSyncedYet": "Not synced yet.",
+    "syncNow": "Sync now",
+    "viewLog": "View log",
+    "syncNote": "Sync runs when the app opens, after you log something, and from Sync now. A peer is another phone sharing this log.",
+    "backgroundSync": "Background sync",
+    "rendezvousToggle": "Rendezvous",
+    "rendezvousEvery": "Wake every",
+    "allowExactAlarms": "Allow exact alarms",
+    "rendezvousNote": "When the app is closed, both phones wake at the same UTC slots. Android may delay this in deep Doze. Off by default.",
+    "rendezvousOff": "Off. The app still syncs while it is open.",
+    "rendezvousNext": "Every {{minutes}} minutes · next {{time}}",
+    "rendezvousUnknown": "not scheduled",
+    "rendezvousInexact": "Exact alarms are not allowed, so Android may delay the wake-up.",
+    "rendezvousMinutes_one": "{{count}} minute",
+    "rendezvousMinutes_other": "{{count}} minutes",
+    "syncDone_one": "Synced with {{count}} peer · {{received}} in, {{sent}} out",
+    "syncDone_other": "Synced with {{count}} peers · {{received}} in, {{sent}} out",
+    "syncNoPeerReached": "No peer could be reached.",
+    "dailyCheckin": "Daily check-in",
+    "moodReminder": "Mood reminder",
+    "checkInAt": "Check in at",
+    "moodNote": "Shows a check-in card on Today after this time if no mood has been logged yet. This device only.",
+    "thisDevice": "This device",
+    "deviceId": "Device ID",
+    "show": "Show",
+    "hide": "Hide",
+    "appearance": "Appearance",
+    "language": "Language",
+    "deviceNote": "This device's key is made here on first open and never leaves it, which is why there is no password and no sign-in. It cannot be recovered, so keep a second device in sync to keep the log safe.",
+    "syncUnavailable": "Sync status unavailable.",
+    "syncing": "Syncing…",
+    "syncingPeers": "Syncing… {{done}}/{{total}} peers",
+    "lastSynced": "Last synced {{ago}}{{moved}}",
+    "moved": " · {{received}} in, {{sent}} out",
+    "syncStarted": "Sync started.",
+    "noPeers": "No peers yet. Invite someone, or join their log.",
+    "peerError": "Could not reach this device.",
+    "peerOk": "Last synced {{ago}} · {{received}} in, {{sent}} out",
+    "peerIdle": "Not synced yet",
+    "removePeer": "Remove",
+    "removePeerNamed": "Remove {{device}}",
+    "confirmRemovePeer": "Remove {{device}}?",
+    "peerRemoved": "Device removed.",
+    "wantsToJoin": "{{device}}… wants to join",
+    "accept": "Accept",
+    "decline": "Decline",
+    "theyCanJoin": "They can join now.",
+    "declined": "Declined.",
+    "noCaregivers": "No caregivers yet.",
+    "ago": {
+      "never": "never",
+      "justNow": "just now",
+      "seconds": "{{count}}s ago",
+      "minutes": "{{count}}m ago",
+      "hours": "{{count}}h ago",
+      "days": "{{count}}d ago"
+    }
+  },
+  "feedSheet": {
+    "title": "Feeding",
+    "live": "{{kind}} · {{elapsed}}",
+    "stop": "Stop feeding",
+    "whatKind": "What kind?",
+    "minutes": "Minutes",
+    "amountMl": "Amount (ml)",
+    "when": "When",
+    "notes": "Notes",
+    "notePlaceholder": "Anything worth remembering?",
+    "start": "Start feeding",
+    "logNow": "Log feeding now",
+    "alreadyRunning": "A feed is already running — stop it first."
+  },
+  "diaperSheet": {
+    "title": "Diaper change",
+    "peeColour": "Pee colour",
+    "howMuch": "How much?",
+    "poopColour": "Poop colour",
+    "consistency": "Consistency",
+    "photo": "Photo",
+    "when": "When",
+    "notes": "Notes",
+    "save": "Log change now"
+  },
+  "sleepSheet": {
+    "wokeUp": "Baby woke up",
+    "pastNap": "Log a past nap",
+    "fellAsleep": "Fell asleep",
+    "wokeAt": "Woke up",
+    "where": "Where did they sleep?",
+    "wakingMood": "Waking mood",
+    "notes": "Notes",
+    "save": "Save nap",
+    "cancel": "Cancel sleep",
+    "cancelNote": "Started by accident? Cancel removes the running sleep without saving a nap.",
+    "cancelConfirm": "Tap again to cancel",
+    "wakeAfterStart": "Wake time must be after the sleep started."
+  },
+  "moodSheet": {
+    "title": "How was the day?",
+    "note": "How has baby felt overall?",
+    "label": "Mood",
+    "when": "When",
+    "notes": "Notes",
+    "notePlaceholder": "Anything worth remembering?",
+    "save": "Save mood",
+    "pick": "Pick how baby felt."
+  },
+  "detailSheet": {
+    "nap": "Nap",
+    "feeding": "Feeding",
+    "mood": "Mood",
+    "diaper": "Diaper change",
+    "photoAlt": "Diaper photo",
+    "fellAsleep": "Fell asleep",
+    "wokeUp": "Woke up",
+    "time": "Time",
+    "notes": "Notes",
+    "save": "Save changes",
+    "delete": "Delete entry"
+  },
+  "babiesSheet": {
+    "title": "Who are you logging for?",
+    "empty": "No children yet.",
+    "add": "+ Add baby"
+  },
+  "addBabySheet": {
+    "title": "Add a baby",
+    "name": "Name",
+    "namePlaceholder": "Name",
+    "birthday": "Birthday",
+    "add": "Add baby",
+    "orJoin": "Or join someone else's",
+    "join": "Join with a code",
+    "needsName": "Give the baby a name.",
+    "added": "Added {{name}}."
+  },
+  "inviteSheet": {
+    "titleCoParent": "Invite a co-parent",
+    "titleCaregiver": "Invite a caregiver",
+    "making": "Making an invite…",
+    "copy": "Copy the link instead",
+    "note": "Anyone with this code can read and add to this child's log, so show it only to someone you trust."
+  },
+  "joinSheet": {
+    "title": "Join a household",
+    "scanNote": "Point the camera at the other parent's code.",
+    "orPaste": "Or paste their invite link",
+    "link": "Invite link",
+    "join": "Join",
+    "scanAgain": "Scan again",
+    "noCamera": "No camera available. Paste the invite link below — it does the same thing.",
+    "needLink": "Scan a code, or paste the invite link.",
+    "asking": "Asking…",
+    "waiting": "Waiting to be accepted…",
+    "nobodyAccepted": "Nobody has accepted yet. Try again shortly.",
+    "declined": "This request was declined.",
+    "joined": "You joined {{name}}'s log."
+  },
+  "themeSheet": {
+    "title": "Appearance",
+    "note": "A preference for this device only, so it never travels with the log."
+  },
+  "syncLogSheet": {
+    "title": "Sync log",
+    "note": "Recent rounds on this device, newest first. Rendezvous rounds run at the Android schedule; foreground rounds run when the app opens, after you log something, or from Sync now.",
+    "loading": "Loading…",
+    "newer": "Newer",
+    "older": "Older",
+    "refresh": "Refresh",
+    "copy": "Copy",
+    "empty": "No sync rounds logged yet. Tap Sync now, or wait for the background schedule.",
+    "page": "Page {{page}} of {{pages}} · {{count}} rounds",
+    "round_one": "{{count}} round",
+    "round_other": "{{count}} rounds",
+    "peer_one": "{{count}} peer",
+    "peer_other": "{{count}} peers",
+    "meta": "{{received}} in · {{sent}} out · {{peers}}",
+    "peerMeta": "{{received}} in · {{sent}} out",
+    "noPeers": "No peers to dial.",
+    "trigger": {
+      "foreground": "Foreground",
+      "background": "Background",
+      "join": "Join",
+      "rendezvous": "Rendezvous"
+    },
+    "repeated_one": "Repeated {{count}} time",
+    "repeated_other": "Repeated {{count}} times",
+    "rejected_one": "{{count}} event rejected",
+    "rejected_other": "{{count}} events rejected",
+    "exportTitle": "Little Log sync log",
+    "errorLine": "Error: {{error}}"
+  },
+  "joinPrompt": {
+    "title": "Someone wants to join",
+    "who": "Device {{device}}… wants to join the log for {{child}} as {{role}}.",
+    "roleOwner": "an owner",
+    "roleCoParent": "a co-parent",
+    "roleCaregiver": "a caregiver",
+    "note": "Accepting lets them read this child's log and add entries. Only accept a device you recognise.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "accepted": "They can join now.",
+    "declined": "Declined.",
+    "thisChild": "this child"
+  },
+  "photo": {
+    "add": "Add photo",
+    "added": "Photo added ✓",
+    "preview": "Photo preview",
+    "couldNotRead": "Could not read photo",
+    "dialogTitle": "Add a photo",
+    "take": "Take photo",
+    "upload": "Upload file"
+  },
+  "chart": {
+    "noData": "No data in this range",
+    "measure": "Measure"
+  },
+  "amountPicker": {
+    "ariaMl": "Feed amount in millilitres",
+    "ariaMin": "Feed amount in minutes",
+    "valueMl": "{{value}} millilitres",
+    "valueMin_one": "{{value}} minute",
+    "valueMin_other": "{{value}} minutes"
+  },
+  "list": {
+    "empty": "Nothing logged yet.",
+    "noPhotos": "No photos yet."
+  }
+}

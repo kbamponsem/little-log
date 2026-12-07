@@ -1,4 +1,5 @@
 import Compressor from "compressorjs";
+import { t } from "./i18n";
 import "./photo-source.css";
 
 /** Where a new picture comes from. */
@@ -17,12 +18,12 @@ export const PHOTO_QUALITY = 0.85;
 export function choosePhotoSource(onPick: (source: PhotoSource) => void): void {
   const dialog = document.createElement("dialog");
   dialog.className = "photo-source";
-  dialog.setAttribute("aria-label", "Add a photo");
+  dialog.setAttribute("aria-label", t("photo.dialogTitle"));
   dialog.innerHTML = `
-    <p class="grp">Add a photo</p>
-    <button class="go" type="button" data-source="camera">Take photo</button>
-    <button class="chip" type="button" data-source="upload">Upload file</button>
-    <button class="link" type="button" data-action="cancel">Cancel</button>
+    <p class="grp">${t("photo.dialogTitle")}</p>
+    <button class="go" type="button" data-source="camera">${t("photo.take")}</button>
+    <button class="chip" type="button" data-source="upload">${t("photo.upload")}</button>
+    <button class="link" type="button" data-action="cancel">${t("common.cancel")}</button>
   `;
 
   dialog.addEventListener("click", (event) => {
@@ -56,7 +57,7 @@ export function resizePhoto(file: Blob): Promise<Blob> {
       mimeType: "image/jpeg",
       success: (result) => resolve(result),
       error: (error) =>
-        reject(error instanceof Error ? error : new Error("Could not process photo")),
+        reject(error instanceof Error ? error : new Error(t("photo.couldNotRead"))),
     });
   });
 }

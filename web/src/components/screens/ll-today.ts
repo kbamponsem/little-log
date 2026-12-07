@@ -1,9 +1,11 @@
+import moment from "moment";
 import { defineComponent, LLComponent } from "../../core/component";
 import { appendSlot } from "../../core/dom";
 import { ui } from "../../core/ui-store";
 import { store } from "../../data/store";
 import { ageStr, ago, dur, entryTitle } from "../../format";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import { LlStat } from "../ui/ll-stat";
 import { LlTile } from "../ui/ll-tile";
 import "./ll-today.css";
@@ -16,8 +18,8 @@ export class LlToday extends LLComponent {
   protected template(): string {
     return `
       <header class="today-head">
-        <h1 data-slot="title">Little Log</h1>
-        <button class="cog" type="button" data-action="settings" aria-label="Settings">
+        <h1 data-slot="title">${t("common.appName")}</h1>
+        <button class="cog" type="button" data-action="settings" aria-label="${t("common.settings")}">
           ${ic("settings", 28)}
         </button>
       </header>
@@ -27,15 +29,15 @@ export class LlToday extends LLComponent {
         <span class="checkin-copy">
           <span class="checkin-icon">${ic("heart", 26)}</span>
           <span>
-            <b>Daily check-in</b>
-            <small>How has baby felt today?</small>
+            <b>${t("today.dailyCheckin")}</b>
+            <small>${t("today.howHasBabyFeltToday")}</small>
           </span>
         </span>
-        <span class="chip">Log mood</span>
+        <span class="chip">${t("today.logMood")}</span>
       </button>
       <div class="tiles" data-slot="tiles"></div>
       <div class="links">
-        <button class="link" type="button" data-action="past-nap">Log a past nap</button>
+        <button class="link" type="button" data-action="past-nap">${t("today.pastNap")}</button>
       </div>
     `;
   }
@@ -49,6 +51,7 @@ export class LlToday extends LLComponent {
 
   protected subscribe(): void {
     this.watch(store);
+    this.watchLanguage();
     this.checkinTimer = window.setInterval(() => this.renderCheckin(), 30_000);
     // A feed or sleep can also be stopped from its notification, which writes
     // the event without telling this WebView. Check for that, but only
@@ -86,15 +89,13 @@ export class LlToday extends LLComponent {
 
   private renderHead(): void {
     const baby = store.baby;
-    const date = new Date().toLocaleDateString([], {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    });
+    const date = moment().format("dddd D MMM");
     const title = this.querySelector<HTMLElement>('[data-slot="title"]');
-    if (title) title.textContent = baby.name || "Baby";
+    if (title) title.textContent = baby.name || t("common.baby");
     const sub = this.querySelector<HTMLElement>('[data-slot="sub"]');
-    if (sub) sub.textContent = `${baby.born ? ageStr(baby.born) : "No birthday yet"} · ${date}`;
+    if (sub) {
+      sub.textContent = `${baby.born ? ageStr(baby.born) : t("common.noBirthdayYet")} · ${date}`;
+    }
   }
 
   private renderStats(): void {
@@ -102,9 +103,9 @@ export class LlToday extends LLComponent {
     appendSlot(
       this,
       "stats",
-      stat(String(stats.feeds), "feeds"),
-      stat(dur(stats.sleepMs), "slept"),
-      stat(String(stats.diapers), "diapers"),
+      stat(String(stats.feeds), t("today.stats.feeds")),
+      stat(dur(stats.sleepMs), t("today.stats.slept")),
+      stat(String(stats.diapers), t("today.stats.diapers")),
     );
   }
 
@@ -120,36 +121,38 @@ export class LlToday extends LLComponent {
       "tiles",
       tile({
         kind: "feed",
-        title: feeding ? "Feeding" : "Feed",
+        title: feeding ? t("today.feed.running") : t("today.feed.title"),
         subtitle: feeding
           ? ""
           : nextFeed
-            ? `Last: ${ago(nextFeed.occurred_at)}`
-            : "No feeds yet",
+            ? t("today.feed.last", { ago: ago(nextFeed.occurred_at) })
+            : t("today.feed.empty"),
         icon: feeding ? "hourglass" : "milk",
         running: !!feeding,
         timerStart: feeding?.occurred_at,
       }),
       tile({
         kind: "sleep",
-        title: live ? "Wake up" : "Sleep",
-        subtitle: live ? "" : "Tap when baby falls asleep",
+        title: live ? t("today.sleep.wake") : t("today.sleep.title"),
+        subtitle: live ? "" : t("today.sleep.tap"),
         icon: live ? "hourglass" : "moon",
         running: !!live,
         timerStart: live?.occurred_at,
       }),
       tile({
         kind: "diaper",
-        title: "Diaper",
-        subtitle: nextDiaper ? `Last: ${ago(nextDiaper.occurred_at)}` : "No changes yet",
+        title: t("today.diaper.title"),
+        subtitle: nextDiaper
+          ? t("today.diaper.last", { ago: ago(nextDiaper.occurred_at) })
+          : t("today.diaper.empty"),
         icon: "droplet",
       }),
       tile({
         kind: "mood",
-        title: "Mood",
+        title: t("today.mood.title"),
         subtitle: lastMood
-          ? `Last: ${entryTitle(lastMood)} · ${ago(lastMood.occurred_at)}`
-          : "How was the day?",
+          ? t("today.mood.last", { mood: entryTitle(lastMood), ago: ago(lastMood.occurred_at) })
+          : t("today.mood.empty"),
         icon: "smile",
       }),
     );
@@ -168,7 +171,11 @@ export class LlToday extends LLComponent {
     try {
       await store.log({ kind: "sleep", occurred_at: Date.now() });
     } catch (error) {
-      window.alert(`Could not start sleep: ${error instanceof Error ? error.message : error}`);
+      window.alert(
+        t("today.startSleepFailed", {
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
     }
   }
 }

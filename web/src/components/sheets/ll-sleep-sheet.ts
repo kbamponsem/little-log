@@ -3,6 +3,7 @@ import { closeButton, LLSheet } from "../../core/sheet";
 import { SLEEP_LOCATIONS, WAKE_MOODS, newEntry } from "../../data/model";
 import type { SleepLocation, WakeMood } from "../../data/model";
 import { capNow, setT, tv } from "../../format";
+import { t } from "../../i18n";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 
 const HALF_HOUR = 30 * 60 * 1000;
@@ -16,25 +17,25 @@ export class LlSleepSheet extends LLSheet {
   protected template(): string {
     const live = this.store.runningSleep();
     const started = live ? live.occurred_at : Date.now() - HALF_HOUR;
-    const title = live ? "Baby woke up" : "Log a past nap";
+    const title = live ? t("sleepSheet.wokeUp") : t("sleepSheet.pastNap");
     return `
       ${closeButton()}
       <h3>${title}</h3>
       <div class="two">
-        <ll-field name="from" label="Fell asleep" type="time" value="${tv(started)}"></ll-field>
-        <ll-field name="to" label="Woke up" type="time" value="${tv(Date.now())}"></ll-field>
+        <ll-field name="from" label="${t("sleepSheet.fellAsleep")}" type="time" value="${tv(started)}"></ll-field>
+        <ll-field name="to" label="${t("sleepSheet.wokeAt")}" type="time" value="${tv(Date.now())}"></ll-field>
       </div>
-      <div class="grp">Where did they sleep?</div>
+      <div class="grp">${t("sleepSheet.where")}</div>
       <ll-chip-group data-role="location"></ll-chip-group>
-      <div class="grp">Waking mood</div>
+      <div class="grp">${t("sleepSheet.wakingMood")}</div>
       <ll-chip-group data-role="mood"></ll-chip-group>
-      <ll-field name="note" label="Notes" multiline></ll-field>
+      <ll-field name="note" label="${t("sleepSheet.notes")}" multiline></ll-field>
       <p class="err" hidden></p>
-      <button class="go" type="button" data-action="save">Save nap</button>
+      <button class="go" type="button" data-action="save">${t("sleepSheet.save")}</button>
       ${
         live
-          ? `<button class="del" type="button" data-action="cancel">Cancel sleep</button>
-             <p class="note">Started by accident? Cancel removes the running sleep without saving a nap.</p>`
+          ? `<button class="del" type="button" data-action="cancel">${t("sleepSheet.cancel")}</button>
+             <p class="note">${t("sleepSheet.cancelNote")}</p>`
           : ""
       }
     `;
@@ -86,7 +87,7 @@ export class LlSleepSheet extends LLSheet {
     const button = this.querySelector<HTMLButtonElement>("[data-action='cancel']");
     if (!this.cancelArmed) {
       this.cancelArmed = true;
-      if (button) button.textContent = "Tap again to cancel";
+      if (button) button.textContent = t("sleepSheet.cancelConfirm");
       return;
     }
 
@@ -95,7 +96,7 @@ export class LlSleepSheet extends LLSheet {
       this.close();
     } catch (error) {
       this.cancelArmed = false;
-      if (button) button.textContent = "Cancel sleep";
+      if (button) button.textContent = t("sleepSheet.cancel");
       this.error(this.message(error));
     }
   }
@@ -117,7 +118,7 @@ export class LlSleepSheet extends LLSheet {
       // instant; use the moment of saving instead of rolling the start back a
       // whole day (which used to turn a 30-second nap into 24 hours).
       if (ended < started) {
-        this.error("Wake time must be after the sleep started.");
+        this.error(t("sleepSheet.wakeAfterStart"));
         return;
       }
       if (ended === started) {
@@ -128,7 +129,7 @@ export class LlSleepSheet extends LLSheet {
       // midnight (23:50 -> 00:10).
       started -= 24 * 60 * 60 * 1000;
     } else if (ended === started) {
-      this.error("Wake time must be after the sleep started.");
+      this.error(t("sleepSheet.wakeAfterStart"));
       return;
     }
 

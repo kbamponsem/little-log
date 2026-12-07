@@ -1,6 +1,7 @@
 import { defineComponent, LLComponent } from "../../core/component";
 import { $, $$ } from "../../core/dom";
 import type { AmountUnit } from "../../data/model";
+import { t } from "../../i18n";
 import "./ll-amount-picker.css";
 
 interface AmountRange {
@@ -56,7 +57,7 @@ export class LlAmountPicker extends LLComponent {
     return `
       <div class="picker">
         <div class="picker-scroll" data-role="scroll" tabindex="0" role="spinbutton"
-          aria-label="${this.unit === "ml" ? "Feed amount in millilitres" : "Feed amount in minutes"}"
+          aria-label="${this.unit === "ml" ? t("amountPicker.ariaMl") : t("amountPicker.ariaMin")}"
           aria-valuemin="${range.min}"
           aria-valuemax="${range.max}"
           aria-valuenow="${this.value}"
@@ -184,8 +185,8 @@ export class LlAmountPicker extends LLComponent {
   }
 
   private valueText(value: number): string {
-    if (this.unit === "ml") return `${value} millilitres`;
-    return `${value} ${value === 1 ? "minute" : "minutes"}`;
+    if (this.unit === "ml") return t("amountPicker.valueMl", { value });
+    return t("amountPicker.valueMin", { count: value });
   }
 }
 

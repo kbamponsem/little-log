@@ -3,6 +3,7 @@ import { closeButton, LLSheet } from "../../core/sheet";
 import { MOODS } from "../../data/model";
 import type { Mood } from "../../data/model";
 import { capNow, setT, tv } from "../../format";
+import { t } from "../../i18n";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 
 /** Log how the baby felt overall during the day. */
@@ -12,14 +13,14 @@ export class LlMoodSheet extends LLSheet {
   protected template(): string {
     return `
       ${closeButton()}
-      <h3>How was the day?</h3>
-      <p class="note">How has baby felt overall?</p>
-      <div class="grp">Mood</div>
+      <h3>${t("moodSheet.title")}</h3>
+      <p class="note">${t("moodSheet.note")}</p>
+      <div class="grp">${t("moodSheet.label")}</div>
       <ll-chip-group data-role="mood"></ll-chip-group>
-      <ll-field name="when" label="When" type="time" value="${tv(Date.now())}"></ll-field>
-      <ll-field name="note" label="Notes" multiline placeholder="Anything worth remembering?"></ll-field>
+      <ll-field name="when" label="${t("moodSheet.when")}" type="time" value="${tv(Date.now())}"></ll-field>
+      <ll-field name="note" label="${t("moodSheet.notes")}" multiline placeholder="${t("moodSheet.notePlaceholder")}"></ll-field>
       <p class="err" hidden></p>
-      <button class="go" type="button" data-action="save">Save mood</button>
+      <button class="go" type="button" data-action="save">${t("moodSheet.save")}</button>
     `;
   }
 
@@ -49,7 +50,7 @@ export class LlMoodSheet extends LLSheet {
   private async save(): Promise<void> {
     this.error(null);
     if (!this.mood) {
-      this.error("Pick how baby felt.");
+      this.error(t("moodSheet.pick"));
       return;
     }
 
