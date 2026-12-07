@@ -88,7 +88,26 @@ pub struct SyncReport {
     pub received: usize,
     /// Events sent to the peer (the size of their gap).
     pub sent: usize,
+    /// Events the peer offered that this device could not store.
+    ///
+    /// A forged event, one for the wrong topic, or one that cannot be folded is
+    /// skipped rather than aborting the round: one bad event must not stop a
+    /// household from converging.
+    pub rejected: usize,
+    /// The gap was larger than one message.
+    ///
+    /// The caller should run another round over the same connection target: the
+    /// first sync of a long history is delivered in slices, not truncated.
+    pub truncated: bool,
 }
+
+/// The most events carried in one `Events` message.
+///
+/// A first sync can have months of history. Sending it as one giant JSON line
+/// makes the round slow and memory-hungry on a phone, so a message carries a
+/// bounded slice and the next round asks for the rest. The protocol already
+/// tolerates a partial gap: heads are recomputed every round.
+const MAX_EVENTS_PER_MESSAGE: usize = 256;
 
 /// One direction-safe view of a stream, with the read buffer and line scratch
 /// kept together so neither function has to own them separately.
@@ -165,7 +184,11 @@ where
         match message {
             SyncMessage::Done => break,
             SyncMessage::Heads { topic, heads } => {
-                let gap = repo.log().missing_for_topic(&topic, &heads)?;
+                let mut gap = repo.log().missing_for_topic(&topic, &heads)?;
+                if gap.len() > MAX_EVENTS_PER_MESSAGE {
+                    gap.truncate(MAX_EVENTS_PER_MESSAGE);
+                    report.truncated = true;
+                }
                 let mine = repo.log().heads_for_topic(&topic)?;
                 report.sent += gap.len();
                 wire.send(&SyncMessage::Events {
@@ -176,7 +199,9 @@ where
                 .await?;
             }
             SyncMessage::Events { topic, events, .. } => {
-                report.received += accept(repo, &topic, events)?;
+                let (accepted, rejected) = accept(repo, &topic, events)?;
+                report.received += accepted;
+                report.rejected += rejected;
             }
             SyncMessage::JoinRequest {
                 topic,
@@ -184,11 +209,15 @@ where
                 role,
                 addr,
             } => {
+                // A device a person removed must not slip back in just because
+                // it still holds an old invite. Record the ask so the owner can
+                // choose to let it back, but do not learn its address.
+                let forgotten = repo.is_device_forgotten(&device)?;
                 // Record it and answer with where it stands. Whether to let this
                 // device in is a person's call, so the answer is usually "still
                 // waiting" and the joiner asks again.
                 repo.save_join_request(&topic, &device, role)?;
-                if !addr.is_empty() {
+                if !addr.is_empty() && !forgotten {
                     // The invite only taught the joiner where we are. Saving the
                     // asker's own ticket makes the address book symmetric, so
                     // either phone can start the next round.
@@ -198,7 +227,7 @@ where
                     .join_state(&topic, &device)?
                     .unwrap_or(JoinState::Pending);
                 let key = match state {
-                    JoinState::Accepted => repo
+                    JoinState::Accepted if !forgotten => repo
                         .group_key(&topic)?
                         .map(|group| to_hex(&group.to_bytes())),
                     _ => None,
@@ -268,10 +297,19 @@ where
                 "a peer answered a heads request with something else",
             ));
         };
-        report.received += accept(repo, topic, events)?;
+        if events.len() >= MAX_EVENTS_PER_MESSAGE {
+            report.truncated = true;
+        }
+        let (accepted, rejected) = accept(repo, topic, events)?;
+        report.received += accepted;
+        report.rejected += rejected;
 
         // Push: what they were missing, computed from the vector they just sent.
-        let gap = repo.log().missing_for_topic(topic, &theirs)?;
+        let mut gap = repo.log().missing_for_topic(topic, &theirs)?;
+        if gap.len() > MAX_EVENTS_PER_MESSAGE {
+            gap.truncate(MAX_EVENTS_PER_MESSAGE);
+            report.truncated = true;
+        }
         let mine = repo.log().heads_for_topic(topic)?;
         report.sent += gap.len();
         wire.send(&SyncMessage::Events {
@@ -332,27 +370,41 @@ where
 ///   event never lands.
 /// - Inserting is not enough on its own: until the event is *projected*, the log
 ///   holds it and no screen shows it.
-fn accept(repo: &Repo, topic: &str, events: Vec<Event>) -> Result<usize> {
+fn accept(repo: &Repo, topic: &str, events: Vec<Event>) -> Result<(usize, usize)> {
     let Some(group) = repo.group_key(topic)? else {
-        return Ok(0);
+        // No key for this topic: the ciphertext is unreadable here, so it is
+        // refused rather than stored. That is a rejection, not a crash.
+        return Ok((0, events.len()));
     };
 
     let mut accepted = 0;
+    let mut rejected = 0;
     for event in events {
         if event.topic != topic {
-            return Err(CoreError::invalid(
-                "a peer sent an event for the wrong topic",
-            ));
+            eprintln!("sync: skipped an event for the wrong topic");
+            rejected += 1;
+            continue;
         }
         // `insert` verifies the signature, so a forged event never lands.
-        if repo.log().insert(&event)? {
-            accepted += 1;
-            // An event in the log is not visible until it is folded: this is what
-            // turns a peer's history into rows the screens can read.
-            repo.project(&event, &group)?;
+        match repo.log().insert(&event) {
+            Ok(true) => {}
+            // Already held: re-sending is the normal case and costs nothing.
+            Ok(false) => continue,
+            Err(error) => {
+                eprintln!("sync: skipped an unverifiable event: {error}");
+                rejected += 1;
+                continue;
+            }
+        }
+        accepted += 1;
+        // An event in the log is not visible until it is folded: this is what
+        // turns a peer's history into rows the screens can read. A bad payload
+        // must not discard the other events in the same message.
+        if let Err(error) = repo.project(&event, &group) {
+            eprintln!("sync: could not project event {}: {error}", event.id);
         }
     }
-    Ok(accepted)
+    Ok((accepted, rejected))
 }
 
 fn io_error(error: std::io::Error) -> CoreError {
@@ -493,6 +545,45 @@ mod tests {
         );
     }
 
+    /// A removed device may still hold an old invite. Retrying it must not put
+    /// the device back in the peer list or hand it the key; accepting the ask is
+    /// the deliberate re-invite that lets it back.
+    #[test]
+    fn a_forgotten_device_is_not_learned_again_by_an_old_invite() {
+        let mut host = Device::joined(&GroupKey::generate().unwrap());
+        let invite = Invite {
+            topic: TOPIC.to_string(),
+            role: Role::CoParent,
+            by: "inviter".to_string(),
+            addr: "ticket".to_string(),
+        };
+        host.repo.forget_device("device-1").unwrap();
+
+        let first = ask(&mut host.repo, &invite, "device-1");
+
+        assert_eq!(first.state, JoinState::Pending);
+        assert!(first.key.is_none(), "a forgotten device gets no key");
+        assert!(
+            host.repo.peers_for(TOPIC).unwrap().is_empty(),
+            "the old invite must not learn its address"
+        );
+        assert_eq!(
+            host.repo.join_state(TOPIC, "device-1").unwrap(),
+            Some(JoinState::Pending),
+            "the owner can still see the ask and choose to re-invite"
+        );
+
+        host.repo
+            .resolve_join_request(TOPIC, "device-1", JoinState::Accepted)
+            .unwrap();
+        let second = ask(&mut host.repo, &invite, "device-1");
+
+        assert_eq!(second.state, JoinState::Accepted);
+        assert!(second.key.is_some(), "accepting is the re-invite");
+        assert_eq!(host.repo.peers_for(TOPIC).unwrap(), vec!["ticket"]);
+        assert!(!host.repo.is_device_forgotten("device-1").unwrap());
+    }
+
     #[test]
     fn a_device_that_holds_nothing_pulls_the_whole_history() {
         // This is what joining is: an empty vector, and the gap is everything.
@@ -540,6 +631,28 @@ mod tests {
     }
 
     #[test]
+    fn a_large_gap_arrives_in_bounded_messages_over_several_rounds() {
+        // A device joining a long history must not be handed one giant message:
+        // each round carries at most MAX_EVENTS_PER_MESSAGE, and the next round
+        // asks for the rest.
+        let group = GroupKey::generate().unwrap();
+        let mut parent = Device::joined(&group);
+        let total = MAX_EVENTS_PER_MESSAGE + 20;
+        for at in 0..total as i64 {
+            parent.feed(at);
+        }
+        let mut joiner = Device::joined(&group);
+
+        let first = round(&mut joiner, &mut parent);
+        assert_eq!(first.received, MAX_EVENTS_PER_MESSAGE);
+        assert_eq!(joiner.ids().len(), MAX_EVENTS_PER_MESSAGE);
+
+        let second = round(&mut joiner, &mut parent);
+        assert_eq!(second.received, 20);
+        assert_eq!(joiner.ids(), parent.ids());
+    }
+
+    #[test]
     fn a_stranger_cannot_grow_a_log_with_a_topic_we_hold_no_key_for() {
         // The group key is what makes an event readable. Storing ciphertext for
         // a child this device has nothing to do with would be unbounded storage
@@ -556,11 +669,35 @@ mod tests {
             .save_group_key("baby-2", &GroupKey::generate().unwrap())
             .unwrap();
         let events = stranger.repo.log().all().unwrap();
+        let offered = events.len();
 
-        let accepted = accept(&listener, "baby-1", events).unwrap();
+        let (accepted, rejected) = accept(&listener, "baby-1", events).unwrap();
 
         assert_eq!(accepted, 0);
+        assert_eq!(
+            rejected, offered,
+            "unreadable events are counted, not stored"
+        );
         assert_eq!(listener.log().count().unwrap(), 0);
+    }
+
+    #[test]
+    fn one_bad_event_does_not_discard_the_good_ones_in_its_batch() {
+        let group = GroupKey::generate().unwrap();
+        let mut parent = Device::joined(&group);
+        parent.feed(1_000);
+        let good = parent.repo.log().all().unwrap();
+        let mut batch = good.clone();
+        let mut forged = good[0].clone();
+        forged.payload[0] ^= 0x01;
+        batch.push(forged);
+
+        let listener = Device::joined(&group);
+        let (accepted, rejected) = accept(&listener.repo, TOPIC, batch).unwrap();
+
+        assert_eq!(accepted, good.len(), "the valid events still landed");
+        assert_eq!(rejected, 1, "the forged one is counted and skipped");
+        assert_eq!(listener.ids().len(), good.len());
     }
 
     #[test]
@@ -585,7 +722,9 @@ mod tests {
         forged.payload[0] ^= 0x01;
 
         let listener = Device::joined(&group);
-        assert!(accept(&listener.repo, TOPIC, vec![forged]).is_err());
+        let (accepted, rejected) = accept(&listener.repo, TOPIC, vec![forged]).unwrap();
+        assert_eq!(accepted, 0);
+        assert_eq!(rejected, 1, "a forged event is counted, not fatal");
         assert_eq!(listener.ids().len(), 0);
     }
 }

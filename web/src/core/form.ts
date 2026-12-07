@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 /** Form helpers shared by the sign-in screen and the bottom sheets. */
 
 /** Minimal shape of a labelled field component (`ll-field`). */
@@ -31,5 +33,5 @@ export function errorMessage(error: unknown): string {
   } catch {
     /* not JSON — use the raw message */
   }
-  return raw || "Something went wrong";
+  return raw || t("common.somethingWentWrong");
 }

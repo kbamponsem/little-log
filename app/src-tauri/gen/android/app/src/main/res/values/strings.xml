@@ -16,4 +16,9 @@
     <string name="shortcut_poop_long">"Log a poop diaper"</string>
     <string name="shortcut_sleep_short">"Sleep"</string>
     <string name="shortcut_sleep_long">"Start or end a sleep"</string>
+    <!-- The short dataSync service that owns one rendezvous window. -->
+    <string name="rendezvous_channel_name">"Background sync"</string>
+    <string name="rendezvous_channel_description">"Keeps the two phones in step while the app is closed."</string>
+    <string name="rendezvous_notification_title">"Syncing with your other phone"</string>
+    <string name="rendezvous_notification_text">"Checking for new entries. This takes a few seconds."</string>
 </resources>

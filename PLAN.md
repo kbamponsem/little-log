@@ -110,8 +110,9 @@ disk by hash. The event payload holds the hash, not the bytes.
   lossy and unordered — never rely on it alone for correctness.
 - **Discovery:** mDNS on the LAN, plus the relay and peer addresses carried in
   the invite. The relay URL is configurable; a self-hosted relay is supported.
-- **Android:** sync on app open and on a WorkManager schedule. The widget writes
-  events locally and they replicate when a connection exists.
+- **Android:** sync on app open, after a write, and on an epoch-aligned exact
+  alarm that wakes both phones at the same UTC slot while the app is closed. The
+  widget writes events locally and they replicate when a connection exists.
 
 ## 5. Members, invites, roles
 

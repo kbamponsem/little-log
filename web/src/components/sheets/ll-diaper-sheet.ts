@@ -10,6 +10,7 @@ import {
 } from "../../data/model";
 import type { Amount, Consistency, DiaperType, PeeShade, PoopColor } from "../../data/model";
 import { capNow, setT, tv } from "../../format";
+import { t } from "../../i18n";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 
 /** Log a diaper change, optionally with a photo. */
@@ -25,23 +26,23 @@ export class LlDiaperSheet extends LLSheet {
   protected template(): string {
     return `
       ${closeButton()}
-      <h3>Diaper change</h3>
+      <h3>${t("diaperSheet.title")}</h3>
       <ll-chip-group data-role="type"></ll-chip-group>
       <div data-role="pee">
-        <div class="grp">Pee colour</div><ll-chip-group data-role="pee_shade"></ll-chip-group>
-        <div class="grp">How much?</div><ll-chip-group data-role="pee_amount"></ll-chip-group>
+        <div class="grp">${t("diaperSheet.peeColour")}</div><ll-chip-group data-role="pee_shade"></ll-chip-group>
+        <div class="grp">${t("diaperSheet.howMuch")}</div><ll-chip-group data-role="pee_amount"></ll-chip-group>
       </div>
       <div data-role="poop" hidden>
-        <div class="grp">Poop colour</div><ll-chip-group data-role="poop_color"></ll-chip-group>
-        <div class="grp">Consistency</div><ll-chip-group data-role="consistency"></ll-chip-group>
-        <div class="grp">How much?</div><ll-chip-group data-role="poop_amount"></ll-chip-group>
+        <div class="grp">${t("diaperSheet.poopColour")}</div><ll-chip-group data-role="poop_color"></ll-chip-group>
+        <div class="grp">${t("diaperSheet.consistency")}</div><ll-chip-group data-role="consistency"></ll-chip-group>
+        <div class="grp">${t("diaperSheet.howMuch")}</div><ll-chip-group data-role="poop_amount"></ll-chip-group>
       </div>
-      <div class="grp">Photo</div>
+      <div class="grp">${t("diaperSheet.photo")}</div>
       <ll-photo-picker></ll-photo-picker>
-      <ll-field name="when" label="When" type="time" value="${tv(Date.now())}"></ll-field>
-      <ll-field name="note" label="Notes" multiline></ll-field>
+      <ll-field name="when" label="${t("diaperSheet.when")}" type="time" value="${tv(Date.now())}"></ll-field>
+      <ll-field name="note" label="${t("diaperSheet.notes")}" multiline></ll-field>
       <p class="err" hidden></p>
-      <button class="go" type="button" data-action="save">Log change now</button>
+      <button class="go" type="button" data-action="save">${t("diaperSheet.save")}</button>
     `;
   }
 

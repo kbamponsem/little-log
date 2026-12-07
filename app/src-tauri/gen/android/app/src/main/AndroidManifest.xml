@@ -14,6 +14,13 @@
          every notification. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- The rendezvous window: an exact alarm wakes both phones at the same UTC
+         slot, and the short dataSync service holds the CPU for the round. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <!-- Scanning an invite code. Not required: a link can always be pasted
          instead, so a device with no camera is still a full participant. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -91,6 +98,24 @@
         <receiver
             android:name=".timer.TimerActionReceiver"
             android:exported="false" />
+        <!-- One rendezvous window. Started by the exact alarm; not exported. -->
+        <service
+            android:name=".sync.RendezvousService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Reschedules the rendezvous slot after the alarm fires, a reboot or a
+             clock change. It never runs a sync on a boot broadcast. -->
+        <receiver
+            android:name=".sync.RendezvousReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Re-derive a running timer after a reboot dropped the notification. -->
         <receiver
             android:name=".timer.BootReceiver"

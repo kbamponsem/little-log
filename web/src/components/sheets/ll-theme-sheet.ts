@@ -2,6 +2,7 @@ import { defineComponent } from "../../core/component";
 import { closeButton, LLSheet } from "../../core/sheet";
 import type { Theme } from "../../data/model";
 import { THEMES } from "../../data/model";
+import { t } from "../../i18n";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 import "./ll-theme-sheet.css";
 
@@ -23,11 +24,9 @@ export class LlThemeSheet extends LLSheet {
   protected template(): string {
     return `
       ${closeButton()}
-      <h3>Appearance</h3>
+      <h3>${t("themeSheet.title")}</h3>
       <ll-chip-group data-role="theme"></ll-chip-group>
-      <p class="note">
-        A preference for this device only, so it never travels with the log.
-      </p>
+      <p class="note">${t("themeSheet.note")}</p>
     `;
   }
 

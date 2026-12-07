@@ -1,6 +1,7 @@
 import { defineComponent, LLComponent } from "../../core/component";
 import { esc } from "../../format";
 import { ic } from "../../icons";
+import { intlLocale, t } from "../../i18n";
 import "./ll-chart.css";
 
 export type ChartType = "bar" | "line";
@@ -87,7 +88,7 @@ export class LlChart extends LLComponent {
     const { title, icon, subtitle, toggles, toggleLabel } = this.config;
     const switcher = toggles?.length
       ? `<div class="chart-toggle" data-role="toggles" role="tablist" aria-label="${esc(
-          toggleLabel ?? "Measure",
+          toggleLabel ?? t("chart.measure"),
         )}">${toggles
           .map(
             (toggle) =>
@@ -209,7 +210,7 @@ export class LlChart extends LLComponent {
         : "";
 
     const empty = allZero
-      ? `<text class="chart-empty" x="${PAD.left + plotW / 2}" y="${top + plotH / 2}" text-anchor="middle">No data in this range</text>`
+      ? `<text class="chart-empty" x="${PAD.left + plotW / 2}" y="${top + plotH / 2}" text-anchor="middle">${esc(t("chart.noData"))}</text>`
       : "";
 
     plot.innerHTML = `
@@ -419,7 +420,7 @@ function tickLabel(value: number, step: number): string {
   if (Number.isInteger(value)) return String(value);
   // Keep enough precision for the step: a 0.01 scale must not print four 0.0s.
   const decimals = Math.min(3, Math.max(1, Math.ceil(-Math.log10(step))));
-  return value.toFixed(decimals).replace(/\.?0+$/, "");
+  return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: decimals }).format(value);
 }
 
 /**

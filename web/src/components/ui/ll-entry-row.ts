@@ -4,6 +4,7 @@ import type { Entry } from "../../data/model";
 import { repo } from "../../data/store";
 import { entryDetail, entryTitle, esc, hm } from "../../format";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import "./ll-entry-row.css";
 
 /** One timeline row. Emits `ll-open-entry` with `{ id }` when tapped. */
@@ -17,7 +18,7 @@ export class LlEntryRow extends LLComponent {
     const detail = entryDetail(entry);
     const note = entry.note ? `<small>“${esc(entry.note)}”</small>` : "";
     const photo = entry.photo
-      ? `<img data-eid="${esc(entry.id)}" alt="Photo from ${esc(hm(entry.occurred_at))}">`
+      ? `<img data-eid="${esc(entry.id)}" alt="${esc(t("common.photoFrom", { time: hm(entry.occurred_at) }))}">`
       : "";
     return `
       <button class="row row-${esc(entry.kind)}" type="button" data-id="${esc(entry.id)}">

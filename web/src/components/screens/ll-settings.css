@@ -96,14 +96,30 @@
 
 .settings .sync-peer {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 12px;
   padding: 12px 0;
   border-top: 2px solid var(--chip);
 }
 
 .settings .sync-peer:first-child {
   border-top: 0;
+}
+
+.settings .sync-peer-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings .sync-peer-actions {
+  flex: none;
+}
+
+.settings .sync-peer-actions .chip {
+  white-space: nowrap;
 }
 
 .settings .sync-peer-who {

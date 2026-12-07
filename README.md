@@ -24,6 +24,7 @@ and Android builds are published on
 - A paged **Settings → View log** sync log.
 - CSV export and photo attachments (photos are downscaled before they travel).
 - Dark, light and system themes.
+- English, French, Portuguese (Brazil and Portugal), Spanish and German.
 
 ## How sync works
 
@@ -37,10 +38,12 @@ an invite accepts a join request, and only then is the child's group key sent
 back over the authenticated connection. An invite link gets a device to the door;
 it does not carry the key.
 
-Background sync runs through Android WorkManager about every 15 minutes when a
-network is available. It is best-effort: the scheduled round still needs at
-least one reachable peer. If both phones are completely closed, there is nothing
-to dial until an always-on peer exists.
+While the app is open, one long-lived endpoint syncs on open, after a write and
+from Sync now. When it is closed, an exact alarm wakes both phones at the same
+UTC-aligned slot (15 minutes by default, off until enabled) for a short sync
+window in which each side dials and accepts. It is still best-effort: both
+phones must be online at that moment, and Android may delay the wake-up in deep
+Doze. An always-on peer is still the only way to sync a phone that is asleep.
 
 ## Repository layout
 

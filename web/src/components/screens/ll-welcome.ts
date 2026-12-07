@@ -1,6 +1,7 @@
 import { defineComponent, LLComponent } from "../../core/component";
 import { ui } from "../../core/ui-store";
 import { ic } from "../../icons";
+import { t } from "../../i18n";
 import { store } from "../../data/store";
 import "./ll-welcome.css";
 
@@ -30,49 +31,40 @@ export class LlWelcome extends LLComponent {
       <div class="welcome">
         <div class="welcome-head">
           <div class="mark" aria-hidden="true">${ic("moon", 44)}</div>
-          <button class="cog" type="button" data-action="theme" aria-label="Appearance">
+          <button class="cog" type="button" data-action="theme" aria-label="${t("welcome.appearance")}">
             ${ic("settings", 28)}
           </button>
         </div>
-        <h1>Who are we logging?</h1>
-        <p class="sub">
-          Add your baby — or babies. Everything you log is grouped around a
-          child, and each one keeps its own feeds, sleeps and diapers.
-        </p>
-        <p class="note">
-          Everything you log is stored on this device. Nothing is sent anywhere,
-          and there is no account to create.
-        </p>
+        <h1>${t("welcome.title")}</h1>
+        <p class="sub">${t("welcome.sub")}</p>
+        <p class="note">${t("welcome.note")}</p>
 
         <ll-card class="card">
-          <ll-field name="name" label="Name" flush autocomplete="off"></ll-field>
-          <ll-field name="born" label="Birthday" type="date"></ll-field>
+          <ll-field name="name" label="${t("baby.name")}" flush autocomplete="off"></ll-field>
+          <ll-field name="born" label="${t("baby.birthday")}" type="date"></ll-field>
         </ll-card>
 
         <p class="error" data-slot="error" hidden></p>
 
         <button class="chip primary" type="button" data-action="add" disabled>
-          ${ic("plus", 18)}<span data-slot="add-label">Add</span>
+          ${ic("plus", 18)}<span data-slot="add-label">${t("common.add")}</span>
         </button>
 
         <div class="added" data-slot="added" hidden>
-          <div class="grp">Added</div>
+          <div class="grp">${t("common.added")}</div>
           <ul data-slot="added-list"></ul>
         </div>
 
         <button class="chip start" type="button" data-action="start" hidden>
-          ${ic("check", 18)} Start logging
+          ${ic("check", 18)} ${t("welcome.start")}
         </button>
 
-        <div class="or"><span>or</span></div>
+        <div class="or"><span>${t("common.or")}</span></div>
 
         <button class="chip join" type="button" data-action="join">
-          ${ic("baby", 18)} Join with a code
+          ${ic("baby", 18)} ${t("welcome.join")}
         </button>
-        <p class="note">
-          Already logging on another phone — your partner's, say? Join that log
-          instead: scan their invite code, or paste the link.
-        </p>
+        <p class="note">${t("welcome.joinNote")}</p>
       </div>
     `;
   }
@@ -82,6 +74,7 @@ export class LlWelcome extends LLComponent {
   }
 
   protected subscribe(): void {
+    this.watchLanguage();
     this.addEventListener("input", () => this.syncForm());
     this.addEventListener("click", (event) => {
       const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset
@@ -111,7 +104,9 @@ export class LlWelcome extends LLComponent {
     if (add) add.disabled = this.busy || name.length === 0;
 
     const label = this.querySelector<HTMLElement>('[data-slot="add-label"]');
-    if (label) label.textContent = this.added.length ? "Add another" : "Add";
+    if (label) {
+      label.textContent = this.added.length ? t("common.addAnother") : t("common.add");
+    }
 
     const added = this.querySelector<HTMLElement>('[data-slot="added"]');
     if (added) added.hidden = this.added.length === 0;
@@ -148,10 +143,16 @@ export class LlWelcome extends LLComponent {
     try {
       const born = this.bornField()?.value ?? "";
       await store.addBaby(name, born);
-      this.added = [...this.added, born ? `${name} · born ${born}` : name];
+      this.added = [
+        ...this.added,
+        born ? t("welcome.addedWithBirthday", { name, born }) : name,
+      ];
       this.clearFields();
     } catch (error) {
-      this.error = `Could not add ${name}: ${error instanceof Error ? error.message : error}`;
+      this.error = t("welcome.couldNotAdd", {
+        name,
+        error: error instanceof Error ? error.message : String(error),
+      });
     } finally {
       this.busy = false;
       this.syncForm();

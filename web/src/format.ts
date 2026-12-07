@@ -1,3 +1,4 @@
+import moment from "moment";
 import {
   AMOUNTS,
   CONSISTENCIES,
@@ -11,6 +12,7 @@ import {
   labelOf,
 } from "./data/model";
 import type { Entry } from "./data/model";
+import { t } from "./i18n";
 
 /** Escape text for use in generated HTML. */
 export function esc(value: unknown): string {
@@ -19,29 +21,31 @@ export function esc(value: unknown): string {
   );
 }
 
-/** 3:42 PM */
+/** 3:42 PM — the locale's short time format. */
 export function hm(time: number): string {
-  return new Date(time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return moment(time).format("LT");
 }
 
 /** "14:05" for <input type="time"> values. */
 export function tv(time: number): string {
-  const date = new Date(time);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return moment(time).format("HH:mm");
 }
 
 /** Today's date at the given HH:MM (ms). */
 export function setT(base: number, value: string): number {
-  const date = new Date(base);
   const [hours, minutes] = (value || "0:0").split(":");
-  date.setHours(Number(hours), Number(minutes), 0, 0);
-  return date.getTime();
+  return moment(base)
+    .hours(Number(hours))
+    .minutes(Number(minutes))
+    .seconds(0)
+    .milliseconds(0)
+    .valueOf();
 }
 
 /** 1h 20m */
 export function dur(ms: number): string {
   const minutes = Math.max(0, Math.round(ms / 60000));
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return t("format.duration", { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 }
 
 /** 0:03:07 — a running clock, hours included so minutes and seconds read apart. */
@@ -56,31 +60,32 @@ export function clock(ms: number): string {
 /** just now / 12 min ago / 1h 20m ago */
 export function ago(time: number): string {
   const minutes = Math.round((Date.now() - time) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m ago`;
+  if (minutes < 1) return t("format.agoJustNow");
+  if (minutes < 60) return t("format.agoMinutes", { count: minutes });
+  return t("format.agoHours", {
+    hours: Math.floor(minutes / 60),
+    minutes: minutes % 60,
+  });
 }
 
 export function isToday(time: number): boolean {
-  return new Date(time).toDateString() === new Date().toDateString();
+  return moment(time).isSame(moment(), "day");
 }
 
 /** Local midnight for the day containing `date`. */
 export function dayStart(date: Date): number {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  return start.getTime();
+  return moment(date).startOf("day").valueOf();
 }
 
 /** "9 days old" / "3 weeks old" / "4 months old", or "Not yet born". */
 export function ageStr(birthday: string): string {
-  const [year, month, day] = birthday.split("-").map(Number);
-  const born = year && month && day ? new Date(year, month - 1, day) : new Date(birthday);
-  const days = Math.round((dayStart(new Date()) - dayStart(born)) / 86_400_000);
-  if (days < 0) return "Not yet born";
-  if (days < 14) return days === 1 ? "1 day old" : `${days} days old`;
-  if (days < 84) return `${Math.floor(days / 7)} weeks old`;
-  return `${Math.floor(days / 30.4)} months old`;
+  const parsed = moment(birthday, "YYYY-MM-DD", true);
+  const born = parsed.isValid() ? parsed : moment(birthday);
+  const days = moment().startOf("day").diff(born.startOf("day"), "days");
+  if (days < 0) return t("common.notYetBorn");
+  if (days < 14) return days === 1 ? t("age.day") : t("age.days", { count: days });
+  if (days < 84) return t("age.weeks", { count: Math.floor(days / 7) });
+  return t("age.months", { count: Math.floor(days / 30.4) });
 }
 
 /** Nothing is ever logged in the future — clamp clock-skewed picks to now. */
@@ -95,7 +100,9 @@ export function sleepMs(entry: Entry, now: number = Date.now()): number {
 /* --------------------------------------------------------------- labels */
 
 export function entryTitle(entry: Entry): string {
-  if (entry.kind === "sleep") return `Slept ${dur(sleepMs(entry))}`;
+  if (entry.kind === "sleep") {
+    return t("format.slept", { duration: dur(sleepMs(entry)) });
+  }
   if (entry.kind === "feed") return labelOf(FEED_KINDS, entry.feed_kind);
   if (entry.kind === "mood") return labelOf(MOODS, entry.mood);
   return labelOf(DIAPER_TYPES, entry.diaper_type);
@@ -106,7 +113,10 @@ export function entryDetail(entry: Entry): string {
     const extras = [labelOf(SLEEP_LOCATIONS, entry.sleep_location), labelOf(WAKE_MOODS, entry.wake_mood)]
       .filter(Boolean)
       .join(" · ");
-    const times = `${hm(entry.occurred_at)} to ${entry.ended_at ? hm(entry.ended_at) : "now"}`;
+    const times = t("format.range", {
+      start: hm(entry.occurred_at),
+      end: entry.ended_at ? hm(entry.ended_at) : t("common.now"),
+    });
     return extras ? `${times} · ${extras}` : times;
   }
   if (entry.kind === "feed") {
@@ -114,7 +124,7 @@ export function entryDetail(entry: Entry): string {
     if (entry.ended_at && entry.ended_at > entry.occurred_at) {
       return dur(entry.ended_at - entry.occurred_at);
     }
-    return entry.ended_at ? "" : "feeding now";
+    return entry.ended_at ? "" : t("format.feedingNow");
   }
   if (entry.kind === "mood") return "";
   const parts: string[] = [];
@@ -122,7 +132,7 @@ export function entryDetail(entry: Entry): string {
     const pee = [labelOf(PEE_SHADES, entry.pee_shade), labelOf(AMOUNTS, entry.pee_amount)]
       .filter(Boolean)
       .join(" · ");
-    if (pee) parts.push(`Pee: ${pee}`);
+    if (pee) parts.push(t("format.pee", { detail: pee }));
   }
   if (entry.diaper_type !== "pee") {
     const poop = [
@@ -132,14 +142,14 @@ export function entryDetail(entry: Entry): string {
     ]
       .filter(Boolean)
       .join(", ");
-    if (poop) parts.push(`Poop: ${poop}`);
+    if (poop) parts.push(t("format.poop", { detail: poop }));
   }
   return parts.join(" · ");
 }
 
 /** CSV "what" column — mirrors little-log-core's export. */
 export function entryWhat(entry: Entry): string {
-  if (entry.kind === "sleep") return "Sleep";
+  if (entry.kind === "sleep") return t("entry.sleep");
   if (entry.kind === "feed") return labelOf(FEED_KINDS, entry.feed_kind);
   if (entry.kind === "mood") return labelOf(MOODS, entry.mood);
   return labelOf(DIAPER_TYPES, entry.diaper_type);

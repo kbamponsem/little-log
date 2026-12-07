@@ -19,6 +19,7 @@ use iroh::{
     protocol::{AcceptError, ProtocolHandler, Router},
     Endpoint, EndpointAddr, RelayMode, SecretKey,
 };
+use little_log_core::crypto::to_hex;
 use little_log_core::invite::Invite;
 use little_log_core::{CoreError, Repo, Result};
 
@@ -49,6 +50,44 @@ pub fn decode_addr(ticket: &str) -> Result<EndpointAddr> {
         .parse::<iroh_tickets::endpoint::EndpointTicket>()
         .map(|ticket| ticket.endpoint_addr().clone())
         .map_err(|error| CoreError::invalid(format!("unreadable peer address: {error}")))
+}
+
+/// Every known address that belongs to the same device as `addr`.
+///
+/// A device that changes network gains a second ticket for the same key, so
+/// removing a device means removing all of them, not only the row that was
+/// tapped. A ticket that cannot be decoded only matches itself.
+pub fn same_device(addr: &str, known: &[String]) -> Vec<String> {
+    let target = decode_addr(addr).ok().map(|addr| addr.id);
+    known
+        .iter()
+        .filter(|stored| match target {
+            Some(id) => {
+                stored.as_str() == addr || decode_addr(stored).is_ok_and(|known| known.id == id)
+            }
+            None => stored.as_str() == addr,
+        })
+        .cloned()
+        .collect()
+}
+
+/// Remove a device from this log's address book and keep it out.
+///
+/// Deleting the rows stops us dialing it, and the forget marker stops an inbound
+/// join request from learning its addresses again. Accepted history stays: this
+/// only changes who we talk to. Returns how many addresses were removed.
+pub fn forget_peer(repo: &Repo, addr: &str) -> Result<usize> {
+    let known = repo.peers()?;
+    let mut removed = 0;
+    for address in same_device(addr, &known) {
+        removed += repo.remove_peer(&address)?;
+    }
+    if let Ok(device) = decode_addr(addr) {
+        // Join requests name a device by the hex of its key; iroh displays the
+        // same key in base32. Store the form the protocol actually checks.
+        repo.forget_device(&to_hex(device.id.as_bytes()))?;
+    }
+    Ok(removed)
 }
 
 /// This device's id as a peer sees it, for an invite to name.
@@ -346,5 +385,38 @@ mod tests {
         assert_eq!(printed, endpoint.id().to_string());
         assert!(!printed.is_empty());
         endpoint.close().await;
+    }
+
+    /// A device that moves network has two tickets. Removing it must stop both,
+    /// and a removed device must stay out until someone accepts it again.
+    #[test]
+    fn forgetting_a_device_removes_every_address_it_uses() {
+        let here = SecretKey::from_bytes(&[1u8; 32]);
+        let there = SecretKey::from_bytes(&[2u8; 32]);
+        let here_ticket = encode_addr(
+            &EndpointAddr::new(here.public())
+                .with_ip_addr("10.0.0.1:1".parse().expect("a valid address")),
+        );
+        let moved_ticket = encode_addr(
+            &EndpointAddr::new(here.public())
+                .with_ip_addr("10.0.0.2:2".parse().expect("a valid address")),
+        );
+        let other_ticket = encode_addr(
+            &EndpointAddr::new(there.public())
+                .with_ip_addr("10.0.0.3:3".parse().expect("a valid address")),
+        );
+
+        let repo = Repo::open_in_memory().unwrap();
+        repo.save_peer("baby-1", &here_ticket).unwrap();
+        repo.save_peer("baby-2", &moved_ticket).unwrap();
+        repo.save_peer("baby-1", &other_ticket).unwrap();
+
+        assert_eq!(forget_peer(&repo, &here_ticket).unwrap(), 2);
+        assert_eq!(repo.peers().unwrap(), vec![other_ticket.clone()]);
+
+        let removed = to_hex(decode_addr(&here_ticket).unwrap().id.as_bytes());
+        let kept = decode_addr(&other_ticket).unwrap().id.to_string();
+        assert!(repo.is_device_forgotten(&removed).unwrap());
+        assert!(!repo.is_device_forgotten(&kept).unwrap());
     }
 }

@@ -1,0 +1,503 @@
+{
+  "common": {
+    "appName": "Little Log",
+    "baby": "Bebê",
+    "add": "Adicionar",
+    "addAnother": "Adicionar outro",
+    "added": "Adicionados",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "copy": "Copiar",
+    "copied": "Copiado ✓",
+    "copyFailed": "Não foi possível copiar",
+    "delete": "Apagar",
+    "or": "ou",
+    "settings": "Configurações",
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "now": "agora",
+    "never": "nunca",
+    "on": "Ativado",
+    "off": "Desativado",
+    "unavailable": "indisponível",
+    "unknownDevice": "Dispositivo desconhecido",
+    "notYetBorn": "Ainda não nasceu",
+    "noBirthdayYet": "Ainda sem data de nascimento",
+    "somethingWentWrong": "Algo deu errado",
+    "photoFrom": "Foto das {{time}}",
+    "previousDay": "Dia anterior",
+    "nextDay": "Próximo dia"
+  },
+  "age": {
+    "day": "1 dia",
+    "days": "{{count}} dias",
+    "weeks": "{{count}} semanas",
+    "months": "{{count}} meses"
+  },
+  "format": {
+    "duration": "{{hours}}h {{minutes}}min",
+    "agoJustNow": "agora mesmo",
+    "agoMinutes": "há {{count}} min",
+    "agoHours": "há {{hours}}h {{minutes}}min",
+    "agoDays": "há {{count}} d",
+    "slept": "Dormiu {{duration}}",
+    "range": "{{start}} às {{end}}",
+    "feedingNow": "refeição em curso",
+    "pee": "Xixi: {{detail}}",
+    "poop": "Cocô: {{detail}}"
+  },
+  "entry": {
+    "sleep": "Sono",
+    "feed": "Refeição",
+    "mood": "Humor",
+    "diaper": "Fralda"
+  },
+  "option": {
+    "feed": {
+      "breast_left": "Seio esquerdo",
+      "breast_right": "Seio direito",
+      "bottle": "Mamadeira",
+      "solids": "Sólidos"
+    },
+    "diaper": {
+      "pee": "Xixi",
+      "poop": "Cocô",
+      "both": "Ambos"
+    },
+    "peeShade": {
+      "pale": "Clara",
+      "normal": "Normal",
+      "dark": "Escura"
+    },
+    "amount": {
+      "small": "Pouco",
+      "medium": "Médio",
+      "large": "Muito"
+    },
+    "poopColor": {
+      "mustard": "Mostarda",
+      "yellow": "Amarelo",
+      "green": "Verde",
+      "brown": "Castanho",
+      "dark": "Escuro",
+      "pale": "Claro",
+      "red_streaked": "Com riscas vermelhas"
+    },
+    "consistency": {
+      "liquid": "Líquida",
+      "runny": "Muito líquida",
+      "soft": "Macia",
+      "pasty": "Pastosa",
+      "firm": "Firme",
+      "hard": "Dura"
+    },
+    "sleepLocation": {
+      "crib": "Berço",
+      "arms": "No colo",
+      "stroller": "Carrinho",
+      "car": "Carro",
+      "parents_bed": "Cama dos pais"
+    },
+    "wakeMood": {
+      "calm": "Calmo",
+      "fussy": "Irritado",
+      "cried": "Chorou"
+    },
+    "mood": {
+      "happy": "Feliz",
+      "content": "Contente",
+      "fussy": "Irritado",
+      "unwell": "Indisposto",
+      "hard_day": "Dia difícil"
+    },
+    "theme": {
+      "auto": "Automático",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "inviteRole": {
+      "co_parent": "Coprogenitor/a",
+      "caregiver": "Cuidador/a"
+    },
+    "role": {
+      "owner": "Proprietário/a",
+      "co_parent": "Coprogenitor/a · edita tudo",
+      "caregiver": "Cuidador/a · ver e adicionar"
+    },
+    "tab": {
+      "today": "Hoje",
+      "hist": "Histórico",
+      "trend": "Tendências",
+      "baby": "Bebê"
+    }
+  },
+  "today": {
+    "dailyCheckin": "Registro diário",
+    "howHasBabyFeltToday": "Como o bebê se sentiu hoje?",
+    "logMood": "Registrar humor",
+    "pastNap": "Registrar uma sesta anterior",
+    "stats": {
+      "feeds": "refeições",
+      "slept": "sono",
+      "diapers": "fraldas"
+    },
+    "feed": {
+      "title": "Refeição",
+      "running": "Refeição em curso",
+      "last": "Última: {{ago}}",
+      "empty": "Ainda sem refeições"
+    },
+    "sleep": {
+      "title": "Sono",
+      "wake": "Acordar",
+      "tap": "Toque quando o bebê adormecer"
+    },
+    "diaper": {
+      "title": "Fralda",
+      "last": "Última: {{ago}}",
+      "empty": "Ainda sem mudas"
+    },
+    "mood": {
+      "title": "Humor",
+      "last": "Último: {{mood}} · {{ago}}",
+      "empty": "Como foi o dia?"
+    },
+    "startSleepFailed": "Não foi possível iniciar o sono: {{error}}"
+  },
+  "history": {
+    "title": "Histórico",
+    "filter": {
+      "all": "Tudo",
+      "feed": "Refeições",
+      "sleep": "Sono",
+      "diaper": "Fraldas",
+      "mood": "Humor",
+      "photo": "Fotos"
+    },
+    "empty": {
+      "all": {
+        "title": "Nada registrado",
+        "body": "Os registros que você adicionar em Hoje aparecerão aqui."
+      },
+      "feed": {
+        "title": "Sem refeições",
+        "body": "Nenhuma refeição foi registrada neste dia."
+      },
+      "sleep": {
+        "title": "Sem sono",
+        "body": "Nenhum sono foi registrado neste dia."
+      },
+      "diaper": {
+        "title": "Sem fraldas",
+        "body": "Nenhuma fralda foi registrada neste dia."
+      },
+      "mood": {
+        "title": "Sem humor",
+        "body": "Nenhum registro de humor foi feito neste dia."
+      }
+    },
+    "noPhotos": "Sem fotos neste dia.",
+    "entries_one": "{{count}} registro",
+    "entries_other": "{{count}} registros"
+  },
+  "trends": {
+    "title": "Tendências",
+    "chartType": "Tipo de gráfico",
+    "timeRange": "Período",
+    "chartAria": "Gráfico: {{label}}",
+    "range": {
+      "week": "Semana",
+      "month": "Mês",
+      "quarter": "3 meses",
+      "year": "Ano"
+    },
+    "summary": {
+      "week": "Últimos 7 dias",
+      "month": "Últimos 30 dias",
+      "quarter": "Últimas 13 semanas",
+      "year": "Últimos 12 meses"
+    },
+    "type": {
+      "bar": "Barras",
+      "line": "Linha"
+    },
+    "metric": {
+      "feeds": "Refeições",
+      "sleep": "Sono",
+      "diapers": "Fraldas"
+    },
+    "unit": {
+      "feed_one": "refeição",
+      "feed_other": "refeições",
+      "diaper_one": "fralda",
+      "diaper_other": "fraldas",
+      "h": "h",
+      "ml": "ml",
+      "min": "min"
+    },
+    "timeBetweenFeeds": "Tempo entre refeições",
+    "onAverage": "em média",
+    "notEnough": "Ainda não há dados suficientes",
+    "notEnoughBody": "Registre duas ou mais refeições neste período para ver aqui o intervalo médio.",
+    "poopColours": "Cores do cocô",
+    "noPoop": "Nenhuma cor de cocô registrada neste período.",
+    "poopWarning": "Fezes vermelhas, pretas ou claras devem ser mencionadas ao pediatra.",
+    "feedAmount": "Quantidade da refeição",
+    "bottle": "Mamadeira",
+    "nursing": "Amamentação",
+    "noFeedAmounts": "Nenhuma quantidade de refeição registrada neste período",
+    "feedMeasure": "Medida da refeição",
+    "weekOf": "Semana de {{date}}",
+    "readingTotal": "{{reading}} no total",
+    "readingPerDay": "{{value}} {{unit}} / dia",
+    "readingAverage": "{{value}} {{unit}} por dia em média",
+    "feedAmountSubtitle": "{{measure}}: {{value}} {{unit}}/dia"
+  },
+  "baby": {
+    "changePhoto": "Alterar foto de perfil",
+    "born": "{{age}} · nascido/a em {{date}}",
+    "profile": "Perfil",
+    "name": "Nome",
+    "birthday": "Data de nascimento",
+    "yourData": "Seus dados",
+    "export": "Exportar para arquivo",
+    "deleteEverything": "Apagar tudo",
+    "localNote": "Tudo é guardado neste dispositivo. Nada é enviado para lugar nenhum.",
+    "exportDialogTitle": "Exportar Little Log",
+    "exported": "Exportado ✓",
+    "confirmDelete": "Toque novamente para confirmar",
+    "deleteFailed": "Falhou — tente novamente",
+    "exportFailed": "Falha na exportação: {{error}}"
+  },
+  "welcome": {
+    "appearance": "Aparência",
+    "title": "Para quem estamos registrando?",
+    "sub": "Adicione seu bebê — ou bebês. Tudo o que você registra é agrupado por criança, e cada uma mantém as próprias refeições, sonos e fraldas.",
+    "note": "Tudo o que você registra fica guardado neste dispositivo. Nada é enviado para lugar nenhum e não há conta para criar.",
+    "start": "Começar a registrar",
+    "join": "Juntar-se com um código",
+    "joinNote": "Já registra em outro celular — o do seu parceiro, por exemplo? Junte-se a esse registro: escaneie o código de convite ou cole o link.",
+    "addedWithBirthday": "{{name}} · nascido/a em {{born}}",
+    "couldNotAdd": "Não foi possível adicionar {{name}}: {{error}}"
+  },
+  "settings": {
+    "title": "Configurações",
+    "sharing": "Compartilhar",
+    "inviteSomeone": "Convidar alguém",
+    "showInvite": "Mostrar código de convite",
+    "sharingNote": "Os coprogenitores podem editar tudo; os cuidadores podem ver e adicionar registros. O código contém a chave desta criança, por isso mostre-o apenas a alguém de confiança.",
+    "orJoin": "Ou juntar-se ao de outra pessoa",
+    "joinWithCode": "Juntar-se com um código",
+    "sync": "Sincronização",
+    "notSyncedYet": "Ainda não sincronizado.",
+    "syncNow": "Sincronizar agora",
+    "viewLog": "Ver registro",
+    "syncNote": "A sincronização acontece ao abrir o aplicativo, após cada registro, e a cada 15 minutos em segundo plano no Android quando há rede. Um par é outro celular que compartilha este registro.",
+    "dailyCheckin": "Registro diário",
+    "moodReminder": "Lembrete de humor",
+    "checkInAt": "Registrar às",
+    "moodNote": "Mostra um cartão de registro em Hoje depois deste horário se ainda não houver humor registrado. Apenas neste dispositivo.",
+    "thisDevice": "Este dispositivo",
+    "deviceId": "ID do dispositivo",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "appearance": "Aparência",
+    "language": "Idioma",
+    "deviceNote": "A chave deste dispositivo é criada aqui na primeira abertura e nunca sai daqui, por isso não há senha nem login. Ela não pode ser recuperada, então mantenha um segundo dispositivo sincronizado para proteger o registro.",
+    "syncUnavailable": "Estado da sincronização indisponível.",
+    "syncing": "Sincronizando…",
+    "syncingPeers": "Sincronizando… {{done}}/{{total}} pares",
+    "lastSynced": "Última sincronização: {{ago}}{{moved}}",
+    "moved": " · {{received}} recebidos, {{sent}} enviados",
+    "syncStarted": "Sincronização iniciada.",
+    "noPeers": "Ainda sem pares. Convide alguém ou junte-se ao registro dessa pessoa.",
+    "peerError": "Não foi possível contactar este dispositivo.",
+    "peerOk": "Última sincronização: {{ago}} · {{received}} recebidos, {{sent}} enviados",
+    "peerIdle": "Ainda não sincronizado",
+    "removePeer": "Remover",
+    "removePeerNamed": "Remover {{device}}",
+    "confirmRemovePeer": "Remover {{device}}?",
+    "peerRemoved": "Dispositivo removido.",
+    "wantsToJoin": "{{device}}… quer juntar-se",
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "theyCanJoin": "Já pode juntar-se.",
+    "declined": "Recusado.",
+    "noCaregivers": "Ainda sem cuidadores.",
+    "ago": {
+      "never": "nunca",
+      "justNow": "agora mesmo",
+      "seconds": "há {{count}} s",
+      "minutes": "há {{count}} min",
+      "hours": "há {{count}} h",
+      "days": "há {{count}} d"
+    }
+  },
+  "feedSheet": {
+    "title": "Refeição",
+    "live": "{{kind}} · {{elapsed}}",
+    "stop": "Terminar a refeição",
+    "whatKind": "Que tipo?",
+    "minutes": "Minutos",
+    "amountMl": "Quantidade (ml)",
+    "when": "Quando",
+    "notes": "Notas",
+    "notePlaceholder": "Algo que vale a pena lembrar?",
+    "start": "Começar a refeição",
+    "logNow": "Registrar a refeição agora",
+    "alreadyRunning": "Já há uma refeição em curso — termine-a primeiro."
+  },
+  "diaperSheet": {
+    "title": "Mudança de fralda",
+    "peeColour": "Cor do xixi",
+    "howMuch": "Quanto?",
+    "poopColour": "Cor do cocô",
+    "consistency": "Consistência",
+    "photo": "Foto",
+    "when": "Quando",
+    "notes": "Notas",
+    "save": "Registrar a muda agora"
+  },
+  "sleepSheet": {
+    "wokeUp": "O bebê acordou",
+    "pastNap": "Registrar uma sesta anterior",
+    "fellAsleep": "Adormeceu",
+    "wokeAt": "Acordou",
+    "where": "Onde dormiu?",
+    "wakingMood": "Humor ao acordar",
+    "notes": "Notas",
+    "save": "Guardar sesta",
+    "cancel": "Cancelar o sono",
+    "cancelNote": "Começou por engano? Cancelar remove o sono em curso sem guardar uma sesta.",
+    "cancelConfirm": "Toque novamente para cancelar",
+    "wakeAfterStart": "A hora de acordar tem de ser posterior ao início do sono."
+  },
+  "moodSheet": {
+    "title": "Como foi o dia?",
+    "note": "Como o bebê se sentiu no geral?",
+    "label": "Humor",
+    "when": "Quando",
+    "notes": "Notas",
+    "notePlaceholder": "Algo que vale a pena lembrar?",
+    "save": "Guardar humor",
+    "pick": "Escolha como o bebê se sentiu."
+  },
+  "detailSheet": {
+    "nap": "Sesta",
+    "feeding": "Refeição",
+    "mood": "Humor",
+    "diaper": "Mudança de fralda",
+    "photoAlt": "Foto da fralda",
+    "fellAsleep": "Adormeceu",
+    "wokeUp": "Acordou",
+    "time": "Hora",
+    "notes": "Notas",
+    "save": "Guardar alterações",
+    "delete": "Apagar registro"
+  },
+  "babiesSheet": {
+    "title": "Para quem você está registrando?",
+    "empty": "Ainda sem crianças.",
+    "add": "+ Adicionar bebê"
+  },
+  "addBabySheet": {
+    "title": "Adicionar um bebê",
+    "name": "Nome",
+    "namePlaceholder": "Nome",
+    "birthday": "Data de nascimento",
+    "add": "Adicionar bebê",
+    "orJoin": "Ou juntar-se ao de outra pessoa",
+    "join": "Juntar-se com um código",
+    "needsName": "Dê um nome ao bebê.",
+    "added": "{{name}} adicionado/a."
+  },
+  "inviteSheet": {
+    "titleCoParent": "Convidar um coprogenitor",
+    "titleCaregiver": "Convidar um cuidador",
+    "making": "A criar o convite…",
+    "copy": "Copiar o link",
+    "note": "Qualquer pessoa com este código pode ler e adicionar ao registro desta criança, por isso mostre-o apenas a alguém de confiança."
+  },
+  "joinSheet": {
+    "title": "Juntar-se a uma casa",
+    "scanNote": "Aponte a câmera para o código da outra pessoa.",
+    "orPaste": "Ou cole o link de convite",
+    "link": "Link de convite",
+    "join": "Juntar-se",
+    "scanAgain": "Escanear novamente",
+    "noCamera": "Nenhuma câmera disponível. Cole o link de convite abaixo — dá o mesmo resultado.",
+    "needLink": "Escaneie um código ou cole o link de convite.",
+    "asking": "A pedir…",
+    "waiting": "A aguardar aceitação…",
+    "nobodyAccepted": "Ninguém aceitou ainda. Tente novamente em breve.",
+    "declined": "Este pedido foi recusado.",
+    "joined": "Você juntou-se ao registro de {{name}}."
+  },
+  "themeSheet": {
+    "title": "Aparência",
+    "note": "Uma preferência apenas deste dispositivo, por isso nunca viaja com o registro."
+  },
+  "syncLogSheet": {
+    "title": "Registro de sincronização",
+    "note": "Rondas recentes neste dispositivo, das mais novas para as mais antigas. As rondas em segundo plano seguem o agendamento do Android; as rondas em primeiro plano acontecem ao abrir o aplicativo, após um registro ou em Sincronizar agora.",
+    "loading": "Carregando…",
+    "newer": "Mais recente",
+    "older": "Mais antigo",
+    "refresh": "Atualizar",
+    "copy": "Copiar",
+    "empty": "Ainda não há rondas de sincronização. Toque em Sincronizar agora ou aguarde o agendamento em segundo plano.",
+    "page": "Página {{page}} de {{pages}} · {{count}} rondas",
+    "round_one": "{{count}} ronda",
+    "round_other": "{{count}} rondas",
+    "peer_one": "{{count}} par",
+    "peer_other": "{{count}} pares",
+    "meta": "{{received}} recebidos · {{sent}} enviados · {{peers}}",
+    "peerMeta": "{{received}} recebidos · {{sent}} enviados",
+    "noPeers": "Não há pares para contactar.",
+    "trigger": {
+      "foreground": "Primeiro plano",
+      "background": "Segundo plano",
+      "join": "Juntar-se"
+    },
+    "exportTitle": "Registro de sincronização do Little Log",
+    "errorLine": "Erro: {{error}}"
+  },
+  "joinPrompt": {
+    "title": "Alguém quer juntar-se",
+    "who": "O dispositivo {{device}}… quer juntar-se ao registro de {{child}} como {{role}}.",
+    "roleOwner": "proprietário/a",
+    "roleCoParent": "coprogenitor/a",
+    "roleCaregiver": "cuidador/a",
+    "note": "Aceitar permite que essa pessoa leia o registro desta criança e adicione registros. Aceite apenas um dispositivo que reconheça.",
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "accepted": "Já pode juntar-se.",
+    "declined": "Recusado.",
+    "thisChild": "esta criança"
+  },
+  "photo": {
+    "add": "Adicionar foto",
+    "added": "Foto adicionada ✓",
+    "preview": "Pré-visualização da foto",
+    "couldNotRead": "Não foi possível ler a foto",
+    "dialogTitle": "Adicionar uma foto",
+    "take": "Tirar foto",
+    "upload": "Carregar arquivo"
+  },
+  "chart": {
+    "noData": "Sem dados neste período",
+    "measure": "Medida"
+  },
+  "amountPicker": {
+    "ariaMl": "Quantidade da refeição em mililitros",
+    "ariaMin": "Quantidade da refeição em minutos",
+    "valueMl": "{{value}} mililitros",
+    "valueMin_one": "{{value}} minuto",
+    "valueMin_other": "{{value}} minutos"
+  },
+  "list": {
+    "empty": "Ainda nada registrado.",
+    "noPhotos": "Ainda sem fotos."
+  }
+}

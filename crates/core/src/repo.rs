@@ -22,7 +22,7 @@ use crate::sync::{self, Cursor};
 use crate::validate::now_millis;
 
 /// Bumped whenever the schema below changes; see [`Repo::migrate`].
-pub const SCHEMA_VERSION: i64 = 14;
+pub const SCHEMA_VERSION: i64 = 15;
 
 const ENTRY_COLUMNS: &str = "id, baby_id, kind, occurred_at, ended_at, feed_kind, amount, \
      amount_unit, diaper_type, pee_shade, pee_amount, poop_color, consistency, poop_amount, \
@@ -271,6 +271,18 @@ UPDATE entries
    AND EXISTS (SELECT 1 FROM events e WHERE e.entry_id = entries.id);
 "#;
 
+/// Devices a person removed from the household.
+///
+/// Deleting their addresses from `peers` stops us dialing them, but an inbound
+/// join request would otherwise learn them again. This is the local list that
+/// keeps a removed device out until someone here accepts it back.
+const SCHEMA_V15: &str = r#"
+CREATE TABLE IF NOT EXISTS forgotten_devices (
+  device       TEXT PRIMARY KEY,
+  forgotten_at INTEGER NOT NULL
+);
+"#;
+
 /// An invite link waiting to be redeemed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Invite {
@@ -397,6 +409,9 @@ impl Repo {
         if version < 14 {
             self.conn.execute_batch(SCHEMA_V14)?;
         }
+        if version < 15 {
+            self.conn.execute_batch(SCHEMA_V15)?;
+        }
         if version < SCHEMA_VERSION {
             self.conn
                 .execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION};"))?;
@@ -470,6 +485,57 @@ impl Repo {
             .map_err(CoreError::from)
     }
 
+    /// Forget one address, wherever it was learned from.
+    ///
+    /// A device can hold one row per child, so removal is by address across the
+    /// whole table rather than by topic.
+    pub fn remove_peer(&self, addr: &str) -> Result<usize> {
+        let removed = self
+            .conn
+            .execute("DELETE FROM peers WHERE addr = ?1", params![addr])?;
+        Ok(removed)
+    }
+
+    /// Keep a removed device out until someone here explicitly accepts it back.
+    ///
+    /// Its old join decisions are dropped too: an accepted request from before
+    /// the removal must not be replayed as permission to hand the key over.
+    pub fn forget_device(&self, device: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO forgotten_devices (device, forgotten_at) VALUES (?1, ?2)
+             ON CONFLICT(device) DO UPDATE SET forgotten_at = excluded.forgotten_at",
+            params![device, now_millis()],
+        )?;
+        self.conn.execute(
+            "DELETE FROM join_requests WHERE device = ?1",
+            params![device],
+        )?;
+        Ok(())
+    }
+
+    /// Whether this device was removed and has not been let back in.
+    pub fn is_device_forgotten(&self, device: &str) -> Result<bool> {
+        let found: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT forgotten_at FROM forgotten_devices WHERE device = ?1",
+                params![device],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(found.is_some())
+    }
+
+    /// Let a removed device back in. That is a person's decision, so the only
+    /// caller is accepting its join request.
+    pub fn allow_device(&self, device: &str) -> Result<()> {
+        self.conn.execute(
+            "DELETE FROM forgotten_devices WHERE device = ?1",
+            params![device],
+        )?;
+        Ok(())
+    }
+
     /* -------------------------------------------------------- join requests */
 
     /// Record that a device wants to join a child's log.
@@ -521,6 +587,10 @@ impl Repo {
 
     /// Accept or decline a request. Accepting is what lets the joiner be handed
     /// the child's key on its next poll.
+    ///
+    /// Accepting a request from a device that was previously removed is the
+    /// re-invite: it clears the forget marker, and the next ask learns its
+    /// address again.
     pub fn resolve_join_request(&self, topic: &str, device: &str, state: JoinState) -> Result<()> {
         let changed = self.conn.execute(
             "UPDATE join_requests SET state = ?3 WHERE topic = ?1 AND device = ?2",
@@ -530,6 +600,9 @@ impl Repo {
             return Err(CoreError::NotFound(format!(
                 "{device} has not asked to join"
             )));
+        }
+        if state == JoinState::Accepted {
+            self.allow_device(device)?;
         }
         Ok(())
     }

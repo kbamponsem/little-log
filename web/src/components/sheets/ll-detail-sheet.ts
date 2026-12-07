@@ -3,6 +3,7 @@ import { closeButton, LLSheet } from "../../core/sheet";
 import type { Entry } from "../../data/model";
 import { entryDetail, entryTitle, esc, setT, tv } from "../../format";
 import { repo } from "../../data/store";
+import { t } from "../../i18n";
 import "./ll-detail-sheet.css";
 
 /** Edit or delete an existing entry. */
@@ -18,21 +19,23 @@ export class LlDetailSheet extends LLSheet {
     if (!entry) return closeButton();
     const sleep = entry.kind === "sleep";
     const kindTitle = sleep
-      ? "Nap"
+      ? t("detailSheet.nap")
       : entry.kind === "feed"
-        ? "Feeding"
+        ? t("detailSheet.feeding")
         : entry.kind === "mood"
-          ? "Mood"
-          : "Diaper change";
-    const photo = entry.photo ? `<img class="bigph" data-eid="${esc(entry.id)}" alt="Diaper photo">` : "";
+          ? t("detailSheet.mood")
+          : t("detailSheet.diaper");
+    const photo = entry.photo
+      ? `<img class="bigph" data-eid="${esc(entry.id)}" alt="${t("detailSheet.photoAlt")}">`
+      : "";
     const times = sleep
       ? `
         <div class="two">
-          <ll-field name="from" label="Fell asleep" type="time" value="${tv(entry.occurred_at)}"></ll-field>
-          <ll-field name="to" label="Woke up" type="time" value="${tv(entry.ended_at ?? Date.now())}"></ll-field>
+          <ll-field name="from" label="${t("detailSheet.fellAsleep")}" type="time" value="${tv(entry.occurred_at)}"></ll-field>
+          <ll-field name="to" label="${t("detailSheet.wokeUp")}" type="time" value="${tv(entry.ended_at ?? Date.now())}"></ll-field>
         </div>
       `
-      : `<ll-field name="time" label="Time" type="time" value="${tv(entry.occurred_at)}"></ll-field>`;
+      : `<ll-field name="time" label="${t("detailSheet.time")}" type="time" value="${tv(entry.occurred_at)}"></ll-field>`;
 
     return `
       ${closeButton()}
@@ -40,10 +43,10 @@ export class LlDetailSheet extends LLSheet {
       ${photo}
       <p><b>${esc(entryTitle(entry))}</b><br>${esc(entryDetail(entry))}</p>
       ${times}
-      <ll-field name="note" label="Notes" multiline value="${esc(entry.note ?? "")}"></ll-field>
+      <ll-field name="note" label="${t("detailSheet.notes")}" multiline value="${esc(entry.note ?? "")}"></ll-field>
       <p class="err" hidden></p>
-      <button class="go" type="button" data-action="save">Save changes</button>
-      <button class="del" type="button" data-action="delete">Delete entry</button>
+      <button class="go" type="button" data-action="save">${t("detailSheet.save")}</button>
+      <button class="del" type="button" data-action="delete">${t("detailSheet.delete")}</button>
     `;
   }
 

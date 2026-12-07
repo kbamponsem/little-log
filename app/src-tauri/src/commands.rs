@@ -10,6 +10,7 @@ use little_log_core::model::{Baby, Caregiver, Entry, JoinState, MoodSchedule, Ro
 use little_log_core::repo::JoinRequest;
 use little_log_core::timer::{active_timers, TimerKind};
 use little_log_core::{csv, invite, photo, validate, CoreError, Repo};
+use little_log_sync::forget_peer;
 use serde::Serialize;
 use tauri::State;
 
@@ -587,19 +588,18 @@ pub fn baby_photo_data_url(state: State<'_, AppState>, baby_id: String) -> CmdRe
 
 /* ------------------------------------------------------------------- sync */
 
-/// Ask for a round with every peer this device knows, in the background.
+/// Run a round with every peer this device knows, and wait for it.
 ///
-/// Returns at once: a round is a catch-up, not something the UI should wait on,
-/// and the screens refresh from the log either way.
+/// The button is an explicit user action, so it is allowed to take the time a
+/// round takes (bounded by the per-peer timeout). Returning only after the
+/// round means "Synced with 2 peers" is a fact, not a guess.
 #[tauri::command]
-pub fn sync_now(state: State<'_, AppState>) -> CmdResult<SyncStatus> {
-    match state.sync() {
-        Some(sync) => {
-            sync.sync_in_background();
-            Ok(sync.snapshot())
-        }
-        None => Ok(SyncStatus::stopped(state.repo().peers().map_err(fail)?)),
-    }
+pub async fn sync_now(state: State<'_, AppState>) -> CmdResult<SyncStatus> {
+    let Some(sync) = state.sync().cloned() else {
+        return Ok(SyncStatus::stopped(state.repo().peers().map_err(fail)?));
+    };
+    sync.sync_now().await;
+    Ok(sync.snapshot())
 }
 
 /// The current sync state and what each known peer last did.
@@ -611,8 +611,46 @@ pub fn sync_status(state: State<'_, AppState>) -> CmdResult<SyncStatus> {
     }
 }
 
+/// Forget one device: stop dialing every address it uses, and keep it out until
+/// someone here accepts a fresh join request.
+///
+/// Entries and events are untouched; this only changes the address book.
+#[tauri::command]
+pub fn remove_peer(state: State<'_, AppState>, addr: String) -> CmdResult<SyncStatus> {
+    let repo = state.repo();
+    forget_peer(&repo, &addr).map_err(fail)?;
+    match state.sync() {
+        Some(sync) => Ok(sync.snapshot()),
+        None => Ok(SyncStatus::stopped(repo.peers().map_err(fail)?)),
+    }
+}
+
 /// Recent sync rounds, newest first, for Settings → View log.
 #[tauri::command]
 pub fn sync_log(state: State<'_, AppState>) -> CmdResult<Vec<SyncLogEntry>> {
     crate::sync::read_log(&state.widget_paths().database()).map_err(fail)
+}
+
+/// The Android rendezvous toggle and interval. Unsupported elsewhere.
+#[tauri::command]
+pub fn rendezvous_settings(
+    app: tauri::AppHandle,
+) -> CmdResult<crate::rendezvous::RendezvousSettings> {
+    crate::rendezvous::settings(&app)
+}
+
+/// Save the rendezvous schedule and reschedule or cancel the alarm.
+#[tauri::command]
+pub fn save_rendezvous_settings(
+    app: tauri::AppHandle,
+    enabled: bool,
+    interval_minutes: u32,
+) -> CmdResult<crate::rendezvous::RendezvousSettings> {
+    crate::rendezvous::save(&app, enabled, interval_minutes)
+}
+
+/// Open Android's exact-alarm settings for this app.
+#[tauri::command]
+pub fn open_exact_alarm_settings(app: tauri::AppHandle) -> CmdResult<()> {
+    crate::rendezvous::open_exact_alarm_settings(&app)
 }

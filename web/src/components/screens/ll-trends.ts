@@ -6,6 +6,7 @@ import type { Entry, PoopColor } from "../../data/model";
 import { store } from "../../data/store";
 import { dur, esc } from "../../format";
 import { ic } from "../../icons";
+import { intlLocale, t } from "../../i18n";
 import { LlChart } from "../ui/ll-chart";
 import type { ChartConfig, ChartPoint, ChartToggle, ChartType } from "../ui/ll-chart";
 import "./ll-trends.css";
@@ -14,15 +15,15 @@ const HOUR = 3_600_000;
 
 /** The look-back windows offered above the charts. */
 const RANGES = [
-  { id: "week", label: "Week", summary: "Last 7 days" },
-  { id: "month", label: "Month", summary: "Last 30 days" },
-  { id: "quarter", label: "3 months", summary: "Last 13 weeks" },
-  { id: "year", label: "Year", summary: "Last 12 months" },
+  { id: "week", label: "trends.range.week", summary: "trends.summary.week" },
+  { id: "month", label: "trends.range.month", summary: "trends.summary.month" },
+  { id: "quarter", label: "trends.range.quarter", summary: "trends.summary.quarter" },
+  { id: "year", label: "trends.range.year", summary: "trends.summary.year" },
 ] as const;
 
 const TYPES = [
-  { id: "bar", label: "Bars", icon: "chart-column" },
-  { id: "line", label: "Line", icon: "chart-line" },
+  { id: "bar", label: "trends.type.bar", icon: "chart-column" },
+  { id: "line", label: "trends.type.line", icon: "chart-line" },
 ] as const;
 
 type RangeId = (typeof RANGES)[number]["id"];
@@ -61,7 +62,7 @@ interface Metric {
   title: string;
   icon: string;
   color: string;
-  /** "feeds", "diapers" or "h". */
+  /** "feed", "diaper" or "h". */
   unit: string;
   /** Raw units in a bucket: a count, or hours slept. */
   measure: (entries: Entry[], now: number) => number;
@@ -75,12 +76,12 @@ export class LlTrends extends LLComponent {
 
   protected template(): string {
     return `
-      <h1>Trends</h1>
+      <h1>${t("trends.title")}</h1>
       <div class="trend-toolbar">
         <p class="sub" data-slot="summary"></p>
-        <div class="type-switch" data-slot="type" role="tablist" aria-label="Chart type"></div>
+        <div class="type-switch" data-slot="type" role="tablist" aria-label="${t("trends.chartType")}"></div>
       </div>
-      <div class="range-switch" data-slot="range" role="tablist" aria-label="Time range"></div>
+      <div class="range-switch" data-slot="range" role="tablist" aria-label="${t("trends.timeRange")}"></div>
       <div class="trend-cards" data-slot="cards"></div>
     `;
   }
@@ -88,7 +89,7 @@ export class LlTrends extends LLComponent {
   protected mount(): void {
     const rangeOption = RANGES.find((option) => option.id === this.range);
     const summary = this.$('[data-slot="summary"]');
-    if (summary) summary.textContent = rangeOption?.summary ?? "";
+    if (summary) summary.textContent = rangeOption ? t(rangeOption.summary) : "";
 
     const switcher = this.$('[data-slot="range"]');
     if (switcher) {
@@ -96,18 +97,19 @@ export class LlTrends extends LLComponent {
         (option) =>
           `<button class="range-tab" type="button" role="tab" aria-selected="${
             option.id === this.range
-          }" data-range="${option.id}">${option.label}</button>`,
+          }" data-range="${option.id}">${t(option.label)}</button>`,
       ).join("");
     }
 
     const typeSwitcher = this.$('[data-slot="type"]');
     if (typeSwitcher) {
-      typeSwitcher.innerHTML = TYPES.map(
-        (option) =>
-          `<button class="type-tab" type="button" role="tab" title="${option.label} chart" aria-label="${option.label} chart" aria-selected="${
-            option.id === this.chartType
-          }" data-type="${option.id}">${ic(option.icon, 16)}<span>${option.label}</span></button>`,
-      ).join("");
+      typeSwitcher.innerHTML = TYPES.map((option) => {
+        const label = t(option.label);
+        const aria = t("trends.chartAria", { label });
+        return `<button class="type-tab" type="button" role="tab" title="${aria}" aria-label="${aria}" aria-selected="${
+          option.id === this.chartType
+        }" data-type="${option.id}">${ic(option.icon, 16)}<span>${label}</span></button>`;
+      }).join("");
     }
 
     const entries = store.entries;
@@ -149,9 +151,9 @@ export class LlTrends extends LLComponent {
       fromHtml(
         `
         <section class="card">
-          <h2 class="ch">Poop colours</h2>
-          <div class="chips">${poop.size ? poopChips(poop) : `<span class="note">No poop colours logged in this range.</span>`}</div>
-          ${flagged ? `<p class="note">Red, black or pale stools are worth mentioning to your pediatrician.</p>` : ""}
+          <h2 class="ch">${esc(t("trends.poopColours"))}</h2>
+          <div class="chips">${poop.size ? poopChips(poop) : `<span class="note">${esc(t("trends.noPoop"))}</span>`}</div>
+          ${flagged ? `<p class="note">${esc(t("trends.poopWarning"))}</p>` : ""}
         </section>
         `,
       ),
@@ -160,6 +162,7 @@ export class LlTrends extends LLComponent {
 
   protected subscribe(): void {
     this.watch(store);
+    this.watchLanguage();
 
     this.addEventListener("ll-toggle", (event) => {
       const id = (event as CustomEvent<{ id: string }>).detail.id;
@@ -193,14 +196,14 @@ export class LlTrends extends LLComponent {
 
 const METRICS: Metric[] = [
   {
-    title: "Feeds",
+    title: "trends.metric.feeds",
     icon: "milk",
     color: "var(--feed)",
-    unit: "feeds",
+    unit: "feed",
     measure: (entries) => entries.filter((entry) => entry.kind === "feed").length,
   },
   {
-    title: "Sleep",
+    title: "trends.metric.sleep",
     icon: "moon",
     color: "var(--sleep)",
     unit: "h",
@@ -210,10 +213,10 @@ const METRICS: Metric[] = [
         .reduce((total, entry) => total + ((entry.ended_at ?? now) - entry.occurred_at), 0) / HOUR,
   },
   {
-    title: "Diapers",
+    title: "trends.metric.diapers",
     icon: "droplet",
     color: "var(--diaper)",
-    unit: "diapers",
+    unit: "diaper",
     measure: (entries) => entries.filter((entry) => entry.kind === "diaper").length,
   },
 ];
@@ -230,7 +233,7 @@ function bucketsFor(range: RangeId): Bucket[] {
         end: day.clone().add(1, "day").valueOf(),
         days: 1,
         label: range === "week" ? day.format("ddd") : day.format("D"),
-        title: day.format("ddd, MMM D"),
+        title: day.format("ddd D MMM"),
       };
     });
   }
@@ -244,8 +247,8 @@ function bucketsFor(range: RangeId): Bucket[] {
         start: start.valueOf(),
         end: start.clone().add(7, "days").valueOf(),
         days: 7,
-        label: start.format("MMM D"),
-        title: `Week of ${start.format("MMM D")}`,
+        label: start.format("D MMM"),
+        title: t("trends.weekOf", { date: start.format("D MMM") }),
       };
     });
   }
@@ -290,13 +293,16 @@ function metricChart(
       title: bucket.title,
       value: perDay,
       reading: bucket.days === 1 ? totalReading(raw, metric.unit) : perDayReading(perDay, metric.unit),
-      detail: bucket.days > 1 ? `${totalReading(raw, metric.unit)} total` : undefined,
+      detail:
+        bucket.days > 1
+          ? t("trends.readingTotal", { reading: totalReading(raw, metric.unit) })
+          : undefined,
     };
   });
 
   const average = days ? total / days : 0;
   const config: ChartConfig = {
-    title: metric.title,
+    title: t(metric.title),
     icon: metric.icon,
     subtitle: averageReading(average, metric.unit),
     points,
@@ -366,21 +372,21 @@ function feedAmountChart(
   const toggles: ChartToggle[] | undefined =
     hasBottle && hasNursing
       ? [
-          { id: "bottle", label: "Bottle", active: bottle },
-          { id: "nursing", label: "Nursing", active: !bottle },
+          { id: "bottle", label: t("trends.bottle"), active: bottle },
+          { id: "nursing", label: t("trends.nursing"), active: !bottle },
         ]
       : undefined;
 
   const config: ChartConfig = {
-    title: "Feed amount",
+    title: t("trends.feedAmount"),
     icon: "milk",
     subtitle: amountSubtitle(measure, days, total, unit),
     points,
     color: bottle ? "var(--feed)" : "var(--nursing)",
     type,
-    yUnit: unit,
+    yUnit: t(`trends.unit.${unit}`),
     toggles,
-    toggleLabel: "Feed measure",
+    toggleLabel: t("trends.feedMeasure"),
   };
   const element = new LlChart();
   element.configure(config);
@@ -411,7 +417,10 @@ function feedAmountPoint(bucket: Bucket, total: number, unit: AmountUnit): Chart
     title: bucket.title,
     value: perDay,
     reading: bucket.days === 1 ? amountReading(value, unit) : perDayAmountReading(perDay, unit),
-    detail: bucket.days > 1 ? `${amountReading(value, unit)} total` : undefined,
+    detail:
+      bucket.days > 1
+        ? t("trends.readingTotal", { reading: amountReading(value, unit) })
+        : undefined,
   };
 }
 
@@ -427,12 +436,14 @@ function nursingMinutes(entry: Entry, now: number): number {
 }
 
 function amountReading(value: number, unit: AmountUnit): string {
-  const text = Number.isInteger(value) ? String(value) : value.toFixed(1);
-  return `${text} ${unit}`;
+  return `${numberText(value)} ${t(`trends.unit.${unit}`)}`;
 }
 
 function perDayAmountReading(value: number, unit: AmountUnit): string {
-  return `${oneDecimal(value)} ${unit} / day`;
+  return t("trends.readingPerDay", {
+    value: oneDecimal(value),
+    unit: t(`trends.unit.${unit}`),
+  });
 }
 
 /** The average under the title, or a plain empty-state note. */
@@ -442,52 +453,66 @@ function amountSubtitle(
   total: number,
   unit: AmountUnit,
 ): string {
-  if (total <= 0) return "No feed amounts logged in this range";
-  const label = measure === "bottle" ? "Bottle" : "Nursing";
-  return `${label} ${oneDecimal(total / days)} ${unit}/day`;
+  if (total <= 0) return t("trends.noFeedAmounts");
+  const label = measure === "bottle" ? t("trends.bottle") : t("trends.nursing");
+  return t("trends.feedAmountSubtitle", {
+    measure: label,
+    value: oneDecimal(total / days),
+    unit: t(`trends.unit.${unit}`),
+  });
 }
 
 /** "4 feeds", "6.5 h" — the tooltip reading for one day. */
 function totalReading(value: number, unit: string): string {
-  const text = Number.isInteger(value) ? String(value) : value.toFixed(1);
-  return `${text} ${noun(text, unit)}`;
+  return `${numberText(value)} ${unitLabel(value, unit)}`;
 }
 
 /** "4.2 feeds / day" — the tooltip reading for a week or month bucket. */
 function perDayReading(value: number, unit: string): string {
-  const text = oneDecimal(value);
-  return `${text} ${noun(text, unit)} / day`;
+  return t("trends.readingPerDay", {
+    value: oneDecimal(value),
+    unit: unitLabel(value, unit),
+  });
 }
 
 /** "4.2 feeds per day on average" — the line under the chart title. */
 function averageReading(value: number, unit: string): string {
-  const text = oneDecimal(value);
-  return `${text} ${noun(text, unit)} per day on average`;
+  return t("trends.readingAverage", {
+    value: oneDecimal(value),
+    unit: unitLabel(value, unit),
+  });
+}
+
+/** The unit's word, pluralised for counts of feeds and diapers. */
+function unitLabel(value: number, unit: string): string {
+  if (unit === "feed" || unit === "diaper") {
+    return t(`trends.unit.${unit}`, { count: value });
+  }
+  return t(`trends.unit.${unit}`);
 }
 
 function oneDecimal(value: number): string {
-  return value.toFixed(1).replace(/\.0$/, "");
+  return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(value);
 }
 
-function noun(text: string, unit: string): string {
-  if (unit === "h") return "h";
-  return text === "1" ? unit.replace(/s$/, "") : unit;
+function numberText(value: number): string {
+  return Number.isInteger(value) ? String(value) : oneDecimal(value);
 }
 
 /** The average gap between feeds in the selected range, or an empty state. */
 function gapCard(gap: string | null): string {
   const body = gap
-    ? `<b class="big-number">${esc(gap)}</b><small class="note">on average</small>`
+    ? `<b class="big-number">${esc(gap)}</b><small class="note">${esc(t("trends.onAverage"))}</small>`
     : `
       <div class="empty-state">
         <span class="empty-state-icon">${ic("clock", 24)}</span>
         <span>
-          <b>Not enough data yet</b>
-          <small class="note">Log two or more feeds in this range and the average gap appears here.</small>
+          <b>${esc(t("trends.notEnough"))}</b>
+          <small class="note">${esc(t("trends.notEnoughBody"))}</small>
         </span>
       </div>
     `;
-  return `<section class="card"><h2 class="ch">Time between feeds</h2>${body}</section>`;
+  return `<section class="card"><h2 class="ch">${esc(t("trends.timeBetweenFeeds"))}</h2>${body}</section>`;
 }
 
 /** Chip list of poop colours in the selected range, most common first. */

@@ -6,6 +6,7 @@ import type {
   JoinProgress,
   JoinRequest,
   MoodSchedule,
+  RendezvousSettings,
   Role,
   SyncLogEntry,
   SyncStatus,
@@ -63,10 +64,21 @@ export interface StorageAdapter {
 
   /** Current sync state and per-peer progress. */
   syncStatus(): Promise<SyncStatus>;
-  /** Start a sync round now; returns the state immediately after it starts. */
+  /** Run a sync round now and return the state after it finishes. */
   forceSync(): Promise<SyncStatus>;
+  /** Forget a peer device by one of its stored tickets. */
+  removePeer(addr: string): Promise<SyncStatus>;
   /** Recent sync rounds, newest first. */
   syncLog(): Promise<SyncLogEntry[]>;
+
+  /** The Android rendezvous toggle and interval. Unsupported on desktop. */
+  rendezvousSettings(): Promise<RendezvousSettings>;
+  saveRendezvousSettings(
+    enabled: boolean,
+    intervalMinutes: number,
+  ): Promise<RendezvousSettings>;
+  /** Open Android's exact-alarm permission screen for this app. */
+  openExactAlarmSettings(): Promise<void>;
 
   csv(): Promise<string>;
   deleteAll(): Promise<void>;
@@ -190,8 +202,30 @@ export class TauriAdapter implements StorageAdapter {
     return this.call<SyncStatus>("sync_now");
   }
 
+  removePeer(addr: string): Promise<SyncStatus> {
+    return this.call<SyncStatus>("remove_peer", { addr });
+  }
+
   syncLog(): Promise<SyncLogEntry[]> {
     return this.call<SyncLogEntry[]>("sync_log");
+  }
+
+  rendezvousSettings(): Promise<RendezvousSettings> {
+    return this.call<RendezvousSettings>("rendezvous_settings");
+  }
+
+  saveRendezvousSettings(
+    enabled: boolean,
+    intervalMinutes: number,
+  ): Promise<RendezvousSettings> {
+    return this.call<RendezvousSettings>("save_rendezvous_settings", {
+      enabled,
+      intervalMinutes,
+    });
+  }
+
+  openExactAlarmSettings(): Promise<void> {
+    return this.call<void>("open_exact_alarm_settings");
   }
 
   /* data */

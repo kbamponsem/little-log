@@ -5,6 +5,7 @@ import { defineComponent } from "../../core/component";
 import { capNow, clock, setT, tv } from "../../format";
 import { FEED_KINDS, labelOf } from "../../data/model";
 import type { AmountUnit, Entry, FeedKind } from "../../data/model";
+import { t } from "../../i18n";
 import "./ll-feed-sheet.css";
 
 /** Start, stop or log a feed. Breast left is the default, as in the prototype. */
@@ -21,29 +22,29 @@ export class LlFeedSheet extends LLSheet {
     if (live) {
       return `
         ${closeButton()}
-        <h3>Feeding</h3>
+        <h3>${t("feedSheet.title")}</h3>
         <p class="feed-live">
           ${labelOf(FEED_KINDS, live.feed_kind)} ·
           <span data-slot="elapsed">${clock(Date.now() - live.occurred_at)}</span>
         </p>
         <p class="err" hidden></p>
-        <button class="go" type="button" data-action="stop">Stop feeding</button>
+        <button class="go" type="button" data-action="stop">${t("feedSheet.stop")}</button>
       `;
     }
 
     return `
       ${closeButton()}
-      <h3>Feeding</h3>
-      <div class="grp">What kind?</div>
+      <h3>${t("feedSheet.title")}</h3>
+      <div class="grp">${t("feedSheet.whatKind")}</div>
       <ll-chip-group data-role="kinds"></ll-chip-group>
-      <div class="grp" data-slot="amount-label">Minutes</div>
+      <div class="grp" data-slot="amount-label">${t("feedSheet.minutes")}</div>
       <ll-amount-picker data-role="picker"></ll-amount-picker>
-      <ll-field name="when" label="When" type="time" value="${tv(Date.now())}"></ll-field>
-      <ll-field name="note" label="Notes" multiline placeholder="Anything worth remembering?"></ll-field>
+      <ll-field name="when" label="${t("feedSheet.when")}" type="time" value="${tv(Date.now())}"></ll-field>
+      <ll-field name="note" label="${t("feedSheet.notes")}" multiline placeholder="${t("feedSheet.notePlaceholder")}"></ll-field>
       <p class="err" hidden></p>
       <div class="feed-actions">
-        <button class="go" type="button" data-action="start">Start feeding</button>
-        <button class="feed-secondary" type="button" data-action="save">Log feeding now</button>
+        <button class="go" type="button" data-action="start">${t("feedSheet.start")}</button>
+        <button class="feed-secondary" type="button" data-action="save">${t("feedSheet.logNow")}</button>
       </div>
     `;
   }
@@ -114,7 +115,7 @@ export class LlFeedSheet extends LLSheet {
 
     if (this.label) {
       this.label.hidden = !withAmount;
-      this.label.textContent = bottle ? "Amount (ml)" : "Minutes";
+      this.label.textContent = bottle ? t("feedSheet.amountMl") : t("feedSheet.minutes");
     }
     if (this.picker) {
       this.picker.hidden = !withAmount;
@@ -126,7 +127,7 @@ export class LlFeedSheet extends LLSheet {
   private async start(): Promise<void> {
     this.error(null);
     if (this.store.runningFeed()) {
-      this.error("A feed is already running — stop it first.");
+      this.error(t("feedSheet.alreadyRunning"));
       return;
     }
 

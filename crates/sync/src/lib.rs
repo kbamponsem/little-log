@@ -21,8 +21,8 @@ pub mod endpoint;
 pub mod protocol;
 
 pub use endpoint::{
-    bind, decode_addr, dialable_addr, encode_addr, endpoint, join_once, listen, peer_id, serve,
-    sync_once, Relays,
+    bind, decode_addr, dialable_addr, encode_addr, endpoint, forget_peer, join_once, listen,
+    peer_id, same_device, serve, sync_once, Relays,
 };
 pub use protocol::{ask_to_join, serve_round, sync_round, JoinReply, SyncMessage, SyncReport};
 

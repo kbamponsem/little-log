@@ -17,6 +17,18 @@ export default defineConfig({
     target: "es2022",
     sourcemap: true,
   },
+  optimizeDeps: {
+    // The moment locale files are UMD; Vite has to pre-bundle them or `this`
+    // is undefined and the locale never registers.
+    include: [
+      "moment",
+      "moment/dist/locale/de",
+      "moment/dist/locale/es",
+      "moment/dist/locale/fr",
+      "moment/dist/locale/pt",
+      "moment/dist/locale/pt-br",
+    ],
+  },
   server: {
     host: host || false,
     port: 5173,

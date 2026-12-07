@@ -4,15 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import app.littlelog.sync.SyncWorker
 
 /**
- * Restore running-timer notifications after a reboot, and make sure the
- * periodic background sync is still scheduled.
+ * Restore running-timer notifications after a reboot.
  *
  * Android drops every notification when the device restarts, but the open
  * entries are still in SQLite. This receiver re-derives them without opening
  * the app, so a nap that was running when the phone rebooted is visible again.
+ * The background sync has its own boot receiver (`RendezvousReceiver`).
  *
  * If the user has not granted notification permission, [TimerNotification]
  * simply declines to post; the entries are untouched.
@@ -26,9 +25,8 @@ class BootReceiver : BroadcastReceiver() {
         }
 
         val app = context.applicationContext
-        // WorkManager persists its own jobs across reboot; KEEP makes this a
-        // no-op when it already has one, and repairs the schedule if it does not.
-        SyncWorker.schedule(app)
+        // The rendezvous alarm has its own boot receiver; this one only has to
+        // restore the timers.
         val result = goAsync()
         Thread(
             {

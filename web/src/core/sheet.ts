@@ -3,12 +3,13 @@ import { ui } from "./ui-store";
 import { LLComponent } from "./component";
 import { errorMessage, fieldValue, setError } from "./form";
 import { ic } from "../icons";
+import { t } from "../i18n";
 
 export type { FieldLike } from "./form";
 
 /** The shared sheet close affordance: a Lucide X in a centred 56px target. */
 export function closeButton(): string {
-  return `<button class="x" type="button" data-action="close" aria-label="Close">${ic("x", 24)}</button>`;
+  return `<button class="x" type="button" data-action="close" aria-label="${t("common.close")}">${ic("x", 24)}</button>`;
 }
 
 /**
