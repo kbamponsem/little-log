@@ -1,6 +1,8 @@
+import moment from "moment";
 import { Observable } from "../core/observable";
 import { isToday } from "../format";
 import { t } from "../i18n";
+import { sleepMsIn } from "./day-totals";
 import type { Baby, Entry, EntryKind, MoodSchedule, NewEntry, Theme } from "./model";
 import { DEFAULT_MOOD_SCHEDULE, newEntry } from "./model";
 import { Repository } from "./repository";
@@ -217,13 +219,17 @@ export class AppStore extends Observable<AppStore> {
   }
 
   stats(now: number = Date.now()): TodayStats {
-    const today = this.today();
+    const start = moment(now).startOf("day").valueOf();
+    const end = moment(now).startOf("day").add(1, "day").valueOf();
+    const today = this.entries.filter(
+      (entry) => entry.occurred_at >= start && entry.occurred_at < end,
+    );
     return {
       feeds: today.filter((entry) => entry.kind === "feed").length,
       diapers: today.filter((entry) => entry.kind === "diaper").length,
-      sleepMs: today
-        .filter((entry) => entry.kind === "sleep")
-        .reduce((total, entry) => total + ((entry.ended_at ?? now) - entry.occurred_at), 0),
+      // A sleep can start yesterday. Count the part that falls after midnight;
+      // the event itself is still one row.
+      sleepMs: sleepMsIn(this.entries, start, end, now),
     };
   }
 
