@@ -3,6 +3,7 @@ import { defineComponent, LLComponent } from "../../core/component";
 import { fromHtml } from "../../core/dom";
 import { ALERT_POOP_COLORS, POOP_COLORS, labelOf } from "../../data/model";
 import type { Entry, PoopColor } from "../../data/model";
+import { nursingMinutesIn, overlaps, sleepMsIn } from "../../data/day-totals";
 import { store } from "../../data/store";
 import { dur, esc } from "../../format";
 import { ic } from "../../icons";
@@ -65,7 +66,9 @@ interface Metric {
   /** "feed", "diaper" or "h". */
   unit: string;
   /** Raw units in a bucket: a count, or hours slept. */
-  measure: (entries: Entry[], now: number) => number;
+  measure: (entries: Entry[], now: number, bucket: Bucket) => number;
+  /** Duration metrics include entries that started before the bucket. */
+  overlaps?: true;
 }
 
 /** Seven-day, month and longer-range trends: feeds, sleep, diapers and poop. */
@@ -207,10 +210,11 @@ const METRICS: Metric[] = [
     icon: "moon",
     color: "var(--sleep)",
     unit: "h",
-    measure: (entries, now) =>
-      entries
-        .filter((entry) => entry.kind === "sleep")
-        .reduce((total, entry) => total + ((entry.ended_at ?? now) - entry.occurred_at), 0) / HOUR,
+    overlaps: true,
+    // A night that starts before midnight contributes only its post-midnight
+    // part here; the event is still one row in History.
+    measure: (entries, now, bucket) =>
+      sleepMsIn(entries, bucket.start, bucket.end, now) / HOUR,
   },
   {
     title: "trends.metric.diapers",
@@ -281,10 +285,12 @@ function metricChart(
   let days = 0;
 
   const points = buckets.map((bucket) => {
-    const bucketEntries = entries.filter(
-      (entry) => entry.occurred_at >= bucket.start && entry.occurred_at < bucket.end,
+    const bucketEntries = entries.filter((entry) =>
+      metric.overlaps
+        ? overlaps(entry.occurred_at, entry.ended_at ?? now, bucket.start, bucket.end)
+        : entry.occurred_at >= bucket.start && entry.occurred_at < bucket.end,
     );
-    const raw = metric.measure(bucketEntries, now);
+    const raw = metric.measure(bucketEntries, now, bucket);
     const perDay = raw / bucket.days;
     total += raw;
     days += bucket.days;
@@ -338,13 +344,23 @@ function feedAmountChart(
 
     for (const entry of entries) {
       if (entry.kind !== "feed") continue;
-      if (entry.occurred_at < bucket.start || entry.occurred_at >= bucket.end) continue;
 
-      if (entry.feed_kind === "breast_left" || entry.feed_kind === "breast_right") {
-        minutes += nursingMinutes(entry, now);
-      } else if (entry.feed_kind === "bottle" && entry.amount_unit === "ml") {
-        millilitres += entry.amount ?? 0;
+      if (entry.feed_kind === "bottle") {
+        // Millilitres are a point, not a duration: they stay on the day the
+        // feed was logged.
+        if (
+          entry.amount_unit === "ml" &&
+          entry.occurred_at >= bucket.start &&
+          entry.occurred_at < bucket.end
+        ) {
+          millilitres += entry.amount ?? 0;
+        }
+        continue;
       }
+
+      // Nursing time is a duration and can cross midnight. The helper clips it
+      // to the bucket, whether the length is logged in minutes or timed.
+      minutes += nursingMinutesIn(entry, bucket.start, bucket.end, now);
     }
 
     bottleTotal += millilitres;
@@ -427,12 +443,6 @@ function feedAmountPoint(bucket: Bucket, total: number, unit: AmountUnit): Chart
 /** The largest per-day amount in a set; multi-day buckets are averaged first. */
 function maxPerDay(amounts: BucketAmount[]): number {
   return amounts.reduce((max, { bucket, total }) => Math.max(max, total / bucket.days), 0);
-}
-
-/** Breast feeds carry minutes when logged directly, or a start/end when timed. */
-function nursingMinutes(entry: Entry, now: number): number {
-  if (entry.amount != null && entry.amount_unit === "min") return entry.amount;
-  return Math.max(0, ((entry.ended_at ?? now) - entry.occurred_at) / 60_000);
 }
 
 function amountReading(value: number, unit: AmountUnit): string {
