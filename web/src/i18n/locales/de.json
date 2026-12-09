@@ -95,6 +95,7 @@
     "sleepLocation": {
       "crib": "Gitterbett",
       "arms": "Auf dem Arm",
+      "couch": "Sofa",
       "stroller": "Kinderwagen",
       "car": "Auto",
       "parents_bed": "Elternbett"

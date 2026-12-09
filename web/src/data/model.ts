@@ -17,7 +17,7 @@ export type PoopColor =
   | "pale"
   | "red_streaked";
 export type Consistency = "liquid" | "runny" | "soft" | "pasty" | "firm" | "hard";
-export type SleepLocation = "crib" | "arms" | "stroller" | "car" | "parents_bed";
+export type SleepLocation = "crib" | "arms" | "couch" | "stroller" | "car" | "parents_bed";
 export type WakeMood = "calm" | "fussy" | "cried";
 /** How the baby felt overall across a day. */
 export type Mood = "happy" | "content" | "fussy" | "unwell" | "hard_day";
@@ -245,6 +245,7 @@ export const CONSISTENCIES: Labeled<Consistency>[] = [
 export const SLEEP_LOCATIONS: Labeled<SleepLocation>[] = [
   { id: "crib", label: "option.sleepLocation.crib" },
   { id: "arms", label: "option.sleepLocation.arms" },
+  { id: "couch", label: "option.sleepLocation.couch" },
   { id: "stroller", label: "option.sleepLocation.stroller" },
   { id: "car", label: "option.sleepLocation.car" },
   { id: "parents_bed", label: "option.sleepLocation.parents_bed" },
