@@ -76,6 +76,7 @@ string_enum!(Consistency {
 string_enum!(SleepLocation {
     Crib => "crib", "Crib";
     Arms => "arms", "Arms";
+    Couch => "couch", "Couch";
     Stroller => "stroller", "Stroller";
     Car => "car", "Car";
     ParentsBed => "parents_bed", "Parents' bed"

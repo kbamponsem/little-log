@@ -95,6 +95,7 @@
     "sleepLocation": {
       "crib": "Lit à barreaux",
       "arms": "Dans les bras",
+      "couch": "Canapé",
       "stroller": "Poussette",
       "car": "Voiture",
       "parents_bed": "Lit des parents"

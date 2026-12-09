@@ -95,6 +95,7 @@
     "sleepLocation": {
       "crib": "Berço",
       "arms": "Ao colo",
+      "couch": "Sofá",
       "stroller": "Carrinho",
       "car": "Carro",
       "parents_bed": "Cama dos pais"

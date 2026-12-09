@@ -23,6 +23,7 @@ fn enum_ids_are_snake_case_and_match_labels() {
     assert_eq!(FeedKind::BreastLeft.as_str(), "breast_left");
     assert_eq!(FeedKind::BreastLeft.label(), "Breast left");
     assert_eq!(PoopColor::RedStreaked.as_str(), "red_streaked");
+    assert_eq!(SleepLocation::Couch.as_str(), "couch");
     assert_eq!(SleepLocation::ParentsBed.as_str(), "parents_bed");
     assert_eq!(Role::CoParent.as_str(), "co_parent");
     assert_eq!(Mood::HardDay.as_str(), "hard_day");

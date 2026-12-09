@@ -95,6 +95,7 @@
     "sleepLocation": {
       "crib": "Crib",
       "arms": "Arms",
+      "couch": "Couch",
       "stroller": "Stroller",
       "car": "Car",
       "parents_bed": "Parents’ bed"
