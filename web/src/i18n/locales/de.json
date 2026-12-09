@@ -393,6 +393,7 @@
     "fellAsleep": "Eingeschlafen",
     "wokeUp": "Aufgewacht",
     "time": "Zeit",
+    "duration": "Dauer (Min.)",
     "notes": "Notizen",
     "save": "Änderungen speichern",
     "delete": "Eintrag löschen"
