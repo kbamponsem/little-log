@@ -407,6 +407,7 @@
     "fellAsleep": "Fell asleep",
     "wokeUp": "Woke up",
     "time": "Time",
+    "duration": "Duration (min)",
     "notes": "Notes",
     "save": "Save changes",
     "delete": "Delete entry"
