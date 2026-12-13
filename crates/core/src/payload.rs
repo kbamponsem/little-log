@@ -43,6 +43,12 @@ pub struct EntryPayload {
     pub occurred_at: Millis,
     #[serde(default)]
     pub ended_at: Option<Millis>,
+    /// Completed pause time, so every device derives the same duration.
+    ///
+    /// A running feed is a local draft, so its open pause is never authored;
+    /// finishing the feed folds the open pause in and clears `paused_at`.
+    #[serde(default)]
+    pub paused_ms: Millis,
     #[serde(flatten)]
     pub feed: FeedDetails,
     #[serde(flatten)]
@@ -71,6 +77,7 @@ impl EntryPayload {
             kind: entry.kind,
             occurred_at: entry.occurred_at,
             ended_at: entry.ended_at,
+            paused_ms: entry.paused_ms,
             feed: entry.feed.clone(),
             diaper: entry.diaper.clone(),
             sleep: entry.sleep.clone(),
@@ -172,6 +179,17 @@ mod entry_tests {
         assert_eq!(decoded, payload);
         assert_eq!(decoded.feed.amount, Some(120));
         assert_eq!(decoded.note.as_deref(), Some("took it all"));
+    }
+
+    #[test]
+    fn a_paused_feed_carries_its_paused_time() {
+        let mut source = entry();
+        source.paused_ms = 4 * 60_000;
+
+        let payload = EntryPayload::of(&source);
+        let decoded = EntryPayload::from_bytes(&payload.to_bytes().unwrap()).unwrap();
+
+        assert_eq!(decoded.paused_ms, 4 * 60_000);
     }
 
     #[test]

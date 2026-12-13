@@ -172,11 +172,50 @@ pub fn stop_timer_entry(paths: &WidgetPaths, entry_id: &str) -> Result<bool> {
     let key = repo.device_key()?;
     let mut clock = repo.clock(key.id())?;
     let now = now_millis();
-    // Validation only wants the end after the start. A 60-second floor used to
-    // push a quick wake into the future, which then overlapped the next sleep.
-    entry.ended_at = Some(now.max(entry.occurred_at + 1));
+    // A paused feed folds the open pause into its duration first, so the
+    // finished entry carries the time actually spent feeding.
+    entry.finish(now);
     entry.updated_at = now;
     repo.record_new_entry(&key, &mut clock, &entry)?;
+    Ok(true)
+}
+
+/// Pause a running feed. The open pause is local state until the feed stops,
+/// which is safe because a running session is already a local draft.
+#[cfg(any(target_os = "android", test))]
+pub fn pause_timer_entry(paths: &WidgetPaths, entry_id: &str) -> Result<bool> {
+    let repo = paths.open_repo()?;
+    let Some(mut entry) = repo.entry(entry_id)? else {
+        return Ok(false);
+    };
+    if entry.kind != EntryKind::Feed || entry.deleted || entry.ended_at.is_some() {
+        return Ok(false);
+    }
+    let now = now_millis();
+    if !entry.pause(now) {
+        return Ok(false);
+    }
+    entry.updated_at = now;
+    repo.save_local_entry(&entry)?;
+    Ok(true)
+}
+
+/// Resume a paused feed, keeping the completed pause in its duration.
+#[cfg(any(target_os = "android", test))]
+pub fn resume_timer_entry(paths: &WidgetPaths, entry_id: &str) -> Result<bool> {
+    let repo = paths.open_repo()?;
+    let Some(mut entry) = repo.entry(entry_id)? else {
+        return Ok(false);
+    };
+    if entry.kind != EntryKind::Feed || entry.deleted || entry.ended_at.is_some() {
+        return Ok(false);
+    }
+    let now = now_millis();
+    if !entry.resume(now) {
+        return Ok(false);
+    }
+    entry.updated_at = now;
+    repo.save_local_entry(&entry)?;
     Ok(true)
 }
 
@@ -196,6 +235,11 @@ pub fn switch_feed_side(paths: &WidgetPaths, entry_id: &str) -> Result<bool> {
         return Ok(false);
     };
     if entry.deleted || entry.ended_at.is_some() || entry.kind != EntryKind::Feed {
+        return Ok(false);
+    }
+    // Paused means the parent stepped away, not that they moved to the other
+    // side; the notification hides the action in that state.
+    if entry.is_paused() {
         return Ok(false);
     }
     let next = match entry.feed.kind {
@@ -299,8 +343,9 @@ mod android {
     use jni::JNIEnv;
 
     use super::{
-        active_timers_json, drain_and_refresh, refresh, running_feed_start, running_sleep_start,
-        stop_feed, stop_sleep, stop_timer_entry, switch_feed_side, WidgetPaths,
+        active_timers_json, drain_and_refresh, pause_timer_entry, refresh, resume_timer_entry,
+        running_feed_start, running_sleep_start, stop_feed, stop_sleep, stop_timer_entry,
+        switch_feed_side, WidgetPaths,
     };
 
     /// Read a `String` argument, or return `None` (and let the caller bail).
@@ -445,6 +490,44 @@ mod android {
         jboolean::from(stop_timer_entry(&paths, &entry).unwrap_or(false))
     }
 
+    /// Pause the feed the notification is showing. Returns whether it was
+    /// running and is now paused.
+    #[no_mangle]
+    pub extern "system" fn Java_app_littlelog_timer_TimerBridge_nativePauseTimer(
+        mut env: JNIEnv,
+        _this: JObject,
+        data_dir: JString,
+        entry_id: JString,
+    ) -> jboolean {
+        let (Some(dir), Some(entry)) = (
+            string_arg(&mut env, &data_dir),
+            string_arg(&mut env, &entry_id),
+        ) else {
+            return 0;
+        };
+        let paths = WidgetPaths::new(PathBuf::from(dir));
+        jboolean::from(pause_timer_entry(&paths, &entry).unwrap_or(false))
+    }
+
+    /// Resume the paused feed the notification is showing. Returns whether it
+    /// was paused and is now running.
+    #[no_mangle]
+    pub extern "system" fn Java_app_littlelog_timer_TimerBridge_nativeResumeTimer(
+        mut env: JNIEnv,
+        _this: JObject,
+        data_dir: JString,
+        entry_id: JString,
+    ) -> jboolean {
+        let (Some(dir), Some(entry)) = (
+            string_arg(&mut env, &data_dir),
+            string_arg(&mut env, &entry_id),
+        ) else {
+            return 0;
+        };
+        let paths = WidgetPaths::new(PathBuf::from(dir));
+        jboolean::from(resume_timer_entry(&paths, &entry).unwrap_or(false))
+    }
+
     /// Switch a running breast feed to the other side by closing this half and
     /// opening a new entry. Returns whether it changed.
     #[no_mangle]
@@ -533,6 +616,59 @@ mod tests {
         );
         assert_eq!(events[0].kind, EventKind::Create);
         assert!(repo.entry(&feed_id).unwrap().unwrap().ended_at.is_some());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn pause_and_resume_from_the_notification_keep_the_running_draft_local() {
+        let root = std::env::temp_dir().join(format!("little-log-feed-pause-{}", now_millis()));
+        let paths = WidgetPaths::new(&root);
+        let started_at = now_millis() - 10 * 60_000;
+        let feed_id;
+
+        {
+            let repo = paths.open_repo().unwrap();
+            let baby_id = repo.ensure_baby("Baby").unwrap().id;
+
+            let mut feed = Entry::new(EntryKind::Feed, started_at);
+            feed.baby_id = baby_id;
+            feed.feed.kind = Some(FeedKind::BreastLeft);
+            feed_id = repo.save_local_entry(&feed).unwrap().id;
+        }
+
+        assert!(pause_timer_entry(&paths, &feed_id).unwrap());
+        assert!(
+            !pause_timer_entry(&paths, &feed_id).unwrap(),
+            "a second pause is a no-op"
+        );
+        {
+            let repo = paths.open_repo().unwrap();
+            let feed = repo.entry(&feed_id).unwrap().unwrap();
+            assert!(feed.is_paused());
+            assert!(repo.log().for_entry(&feed_id).unwrap().is_empty());
+        }
+
+        assert!(resume_timer_entry(&paths, &feed_id).unwrap());
+        assert!(
+            !resume_timer_entry(&paths, &feed_id).unwrap(),
+            "resuming a running feed is a no-op"
+        );
+
+        {
+            let repo = paths.open_repo().unwrap();
+            let feed = repo.entry(&feed_id).unwrap().unwrap();
+            assert!(!feed.is_paused());
+            assert!(feed.paused_ms >= 0);
+            assert!(repo.log().for_entry(&feed_id).unwrap().is_empty());
+        }
+
+        assert!(stop_timer_entry(&paths, &feed_id).unwrap());
+        let repo = paths.open_repo().unwrap();
+        let stopped = repo.entry(&feed_id).unwrap().unwrap();
+        assert_eq!(stopped.paused_at, None);
+        assert!(stopped.ended_at.is_some());
+        assert_eq!(repo.log().for_entry(&feed_id).unwrap().len(), 1);
 
         let _ = std::fs::remove_dir_all(&root);
     }

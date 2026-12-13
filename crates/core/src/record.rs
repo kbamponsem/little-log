@@ -529,6 +529,14 @@ mod tests {
         assert_eq!(sleep.ended_at, Some(1_700_000_100_001));
         assert!(repo.running_feed().unwrap().is_none());
         assert!(repo.running_sleep().unwrap().is_none());
+        assert_eq!(feed.paused_at, None);
+        assert_eq!(feed.paused_ms, 0, "old feeds gain no paused time");
+
+        let version: i64 = repo
+            .connection()
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, crate::repo::SCHEMA_VERSION);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Entry } from "./model";
-import { nursingMinutesIn, overlapMs, overlaps, sleepMsIn } from "./day-totals";
+import type { Entry } from "../src/data/model";
+import { nursingMinutesIn, overlapMs, overlaps, sleepMsIn } from "../src/data/day-totals";
 
 const DAY = 86_400_000;
 const at = (hours: number, minutes: number) => hours * 3_600_000 + minutes * 60_000;

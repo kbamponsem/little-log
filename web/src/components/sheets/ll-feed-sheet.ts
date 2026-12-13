@@ -2,7 +2,7 @@ import { closeButton, LLSheet } from "../../core/sheet";
 import type { LlChipGroup } from "../ui/ll-chip-group";
 import type { LlAmountPicker } from "../ui/ll-amount-picker";
 import { defineComponent } from "../../core/component";
-import { capNow, clock, setT, tv } from "../../format";
+import { capNow, clock, elapsedMs, setT, tv } from "../../format";
 import { FEED_KINDS, labelOf } from "../../data/model";
 import type { AmountUnit, Entry, FeedKind } from "../../data/model";
 import { t } from "../../i18n";
@@ -16,19 +16,27 @@ export class LlFeedSheet extends LLSheet {
   private picker: LlAmountPicker | null = null;
   private label: HTMLElement | null = null;
   private tick = 0;
+  /** The running feed this sheet was opened on, or null for the log form. */
+  private liveId: string | null = null;
 
   protected template(): string {
     const live = this.store.runningFeed();
     if (live) {
+      const paused = live.paused_at !== null;
       return `
         ${closeButton()}
         <h3>${t("feedSheet.title")}</h3>
         <p class="feed-live">
           ${labelOf(FEED_KINDS, live.feed_kind)} ·
-          <span data-slot="elapsed">${clock(Date.now() - live.occurred_at)}</span>
+          ${paused ? `${t("feedSheet.paused")} ` : ""}<span data-slot="elapsed">${clock(elapsedMs(live))}</span>
         </p>
         <p class="err" hidden></p>
-        <button class="go" type="button" data-action="stop">${t("feedSheet.stop")}</button>
+        <div class="feed-actions">
+          <button class="go" type="button" data-action="stop">${t("feedSheet.stop")}</button>
+          <button class="feed-secondary" type="button" data-action="${paused ? "resume" : "pause"}">
+            ${t(paused ? "feedSheet.resume" : "feedSheet.pause")}
+          </button>
+        </div>
       `;
     }
 
@@ -50,13 +58,22 @@ export class LlFeedSheet extends LLSheet {
   }
 
   protected mount(): void {
+    // `render()` reuses the element, so stop any clock started by the previous
+    // view before deciding whether the new one ticks.
+    window.clearInterval(this.tick);
+    this.tick = 0;
+
     const live = this.store.runningFeed();
+    this.liveId = live?.id ?? null;
     if (live) {
-      // The sheet can stay open on a running feed, so keep the elapsed time honest.
-      this.tick = window.setInterval(() => {
-        const slot = this.querySelector<HTMLElement>('[data-slot="elapsed"]');
-        if (slot) slot.textContent = clock(Date.now() - live.occurred_at);
-      }, 1000);
+      // The sheet can stay open on a running feed, so keep the elapsed time
+      // honest. A paused feed has already stopped, so its clock stays put.
+      if (live.paused_at === null) {
+        this.tick = window.setInterval(() => {
+          const slot = this.querySelector<HTMLElement>('[data-slot="elapsed"]');
+          if (slot) slot.textContent = clock(elapsedMs(live));
+        }, 1000);
+      }
       return;
     }
 
@@ -84,6 +101,19 @@ export class LlFeedSheet extends LLSheet {
   }
 
   protected subscribe(): void {
+    // A live sheet follows the feed: pause/resume from the notification must
+    // repaint it, and a stop elsewhere closes it. The idle form is left alone
+    // so an unrelated store change cannot wipe what the parent is typing.
+    this.watch(this.store, () => {
+      if (this.liveId === null) return;
+      const live = this.store.runningFeed();
+      if (!live || live.id !== this.liveId) {
+        this.close();
+        return;
+      }
+      this.render();
+    });
+
     this.addEventListener("click", (event) => {
       const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset
         .action;
@@ -91,6 +121,8 @@ export class LlFeedSheet extends LLSheet {
       if (action === "save") void this.save();
       if (action === "start") void this.start();
       if (action === "stop") void this.stop();
+      if (action === "pause") void this.pause();
+      if (action === "resume") void this.resume();
     });
 
     this.addEventListener("ll-change", (event) => {
@@ -144,7 +176,7 @@ export class LlFeedSheet extends LLSheet {
     }
   }
 
-  /** Stop the running feed; its duration is derived from the two timestamps. */
+  /** Stop the running feed; its duration excludes any paused intervals. */
   private async stop(): Promise<void> {
     this.error(null);
     const live = this.store.runningFeed();
@@ -154,9 +186,42 @@ export class LlFeedSheet extends LLSheet {
     }
 
     try {
-      const stopped: Entry = { ...live, ended_at: capNow(Date.now()), updated_at: Date.now() };
+      const stopped = finishFeed(live, capNow(Date.now()));
       await this.store.saveEntry(stopped);
       this.close();
+    } catch (error) {
+      this.error(this.message(error));
+    }
+  }
+
+  /** Stop the clock without ending the session. */
+  private async pause(): Promise<void> {
+    this.error(null);
+    const live = this.store.runningFeed();
+    if (!live || live.paused_at !== null) return;
+
+    try {
+      await this.store.saveEntry({ ...live, paused_at: Date.now(), updated_at: Date.now() });
+    } catch (error) {
+      this.error(this.message(error));
+    }
+  }
+
+  /** Start counting again, keeping the completed pause in the duration. */
+  private async resume(): Promise<void> {
+    this.error(null);
+    const live = this.store.runningFeed();
+    if (!live || live.paused_at === null) return;
+
+    try {
+      const now = Date.now();
+      const resumed: Entry = {
+        ...live,
+        paused_at: null,
+        paused_ms: live.paused_ms + Math.max(0, now - live.paused_at),
+        updated_at: now,
+      };
+      await this.store.saveEntry(resumed);
     } catch (error) {
       this.error(this.message(error));
     }
@@ -193,6 +258,21 @@ export class LlFeedSheet extends LLSheet {
       this.error(this.message(error));
     }
   }
+}
+
+/**
+ * End a feed at `now`, folding an open pause into `paused_ms`. `ended_at` is
+ * the wall-clock stop, while the derived duration still excludes the pause.
+ */
+function finishFeed(live: Entry, now: number): Entry {
+  const pausedNow = live.paused_at === null ? 0 : Math.max(0, now - live.paused_at);
+  return {
+    ...live,
+    ended_at: now,
+    paused_at: null,
+    paused_ms: live.paused_ms + pausedNow,
+    updated_at: Date.now(),
+  };
 }
 
 defineComponent("ll-feed-sheet", LlFeedSheet);

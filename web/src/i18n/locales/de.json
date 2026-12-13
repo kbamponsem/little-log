@@ -44,6 +44,8 @@
     "slept": "{{duration}} geschlafen",
     "range": "{{start}} bis {{end}}",
     "feedingNow": "Fütterung läuft",
+    "feedingPaused": "Fütterung pausiert",
+    "pausedElapsed": "Pausiert {{elapsed}}",
     "pee": "Urin: {{detail}}",
     "poop": "Stuhl: {{detail}}"
   },
@@ -146,6 +148,7 @@
     "feed": {
       "title": "Mahlzeit",
       "running": "Fütterung",
+      "paused": "Fütterung pausiert",
       "last": "Zuletzt: {{ago}}",
       "empty": "Noch keine Mahlzeiten"
     },
@@ -347,6 +350,9 @@
     "notePlaceholder": "Etwas, das du dir merken möchtest?",
     "start": "Fütterung starten",
     "logNow": "Fütterung jetzt erfassen",
+    "paused": "Pausiert",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
     "alreadyRunning": "Eine Fütterung läuft bereits – beende sie zuerst."
   },
   "diaperSheet": {

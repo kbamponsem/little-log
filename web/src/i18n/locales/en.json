@@ -44,6 +44,8 @@
     "slept": "Slept {{duration}}",
     "range": "{{start}} to {{end}}",
     "feedingNow": "feeding now",
+    "feedingPaused": "feeding paused",
+    "pausedElapsed": "Paused {{elapsed}}",
     "pee": "Pee: {{detail}}",
     "poop": "Poop: {{detail}}"
   },
@@ -146,6 +148,7 @@
     "feed": {
       "title": "Feed",
       "running": "Feeding",
+      "paused": "Feeding paused",
       "last": "Last: {{ago}}",
       "empty": "No feeds yet"
     },
@@ -361,6 +364,9 @@
     "notePlaceholder": "Anything worth remembering?",
     "start": "Start feeding",
     "logNow": "Log feeding now",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume",
     "alreadyRunning": "A feed is already running — stop it first."
   },
   "diaperSheet": {

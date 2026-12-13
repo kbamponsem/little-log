@@ -22,11 +22,12 @@ use crate::sync::{self, Cursor};
 use crate::validate::now_millis;
 
 /// Bumped whenever the schema below changes; see [`Repo::migrate`].
-pub const SCHEMA_VERSION: i64 = 15;
+pub const SCHEMA_VERSION: i64 = 16;
 
 const ENTRY_COLUMNS: &str = "id, baby_id, kind, occurred_at, ended_at, feed_kind, amount, \
      amount_unit, diaper_type, pee_shade, pee_amount, poop_color, consistency, poop_amount, \
-     sleep_location, wake_mood, note, photo, caregiver_id, created_at, updated_at, deleted, mood";
+     sleep_location, wake_mood, note, photo, caregiver_id, created_at, updated_at, deleted, mood, \
+     paused_at, paused_ms";
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS babies (
@@ -283,6 +284,10 @@ CREATE TABLE IF NOT EXISTS forgotten_devices (
 );
 "#;
 
+// v16 adds `paused_at` and `paused_ms` to `entries`: a running feed can be
+// paused, and a finished feed carries the total pause so every device derives
+// the same duration. See `ensure_column` below.
+
 /// An invite link waiting to be redeemed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Invite {
@@ -412,9 +417,33 @@ impl Repo {
         if version < 15 {
             self.conn.execute_batch(SCHEMA_V15)?;
         }
+        if version < 16 {
+            // `ensure_column` keeps this safe to rerun: a test or a recovered
+            // database can carry the columns with an older `user_version`.
+            self.ensure_column("entries", "paused_at", "INTEGER")?;
+            self.ensure_column("entries", "paused_ms", "INTEGER NOT NULL DEFAULT 0")?;
+        }
         if version < SCHEMA_VERSION {
             self.conn
                 .execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION};"))?;
+        }
+        Ok(())
+    }
+
+    /// Add a column only when it is missing.
+    ///
+    /// SQLite has no `ADD COLUMN IF NOT EXISTS`, and a database whose
+    /// `user_version` was rolled back can already have the column.
+    fn ensure_column(&self, table: &str, column: &str, declaration: &str) -> Result<()> {
+        let exists: i64 = self.conn.query_row(
+            &format!("SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = ?1"),
+            params![column],
+            |row| row.get(0),
+        )?;
+        if exists == 0 {
+            self.conn.execute_batch(&format!(
+                "ALTER TABLE {table} ADD COLUMN {column} {declaration}"
+            ))?;
         }
         Ok(())
     }
@@ -1025,8 +1054,9 @@ impl Repo {
         self.conn.execute(
             "INSERT INTO entries (id, baby_id, kind, occurred_at, ended_at, feed_kind, amount,
                 amount_unit, diaper_type, pee_shade, pee_amount, poop_color, consistency, poop_amount,
-                sleep_location, wake_mood, note, photo, caregiver_id, created_at, updated_at, deleted, mood)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)
+                sleep_location, wake_mood, note, photo, caregiver_id, created_at, updated_at, deleted, mood,
+                paused_at, paused_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)
              ON CONFLICT(id) DO UPDATE SET
                 baby_id = excluded.baby_id,
                 kind = excluded.kind,
@@ -1051,7 +1081,9 @@ impl Repo {
                 created_at = excluded.created_at,
                 updated_at = excluded.updated_at,
                 deleted = excluded.deleted,
-                mood = excluded.mood",
+                mood = excluded.mood,
+                paused_at = excluded.paused_at,
+                paused_ms = excluded.paused_ms",
             params![
                 entry.id,
                 entry.baby_id,
@@ -1076,6 +1108,8 @@ impl Repo {
                 entry.updated_at,
                 i64::from(entry.deleted),
                 entry.mood.map(|m| m.as_str()),
+                entry.paused_at,
+                entry.paused_ms,
             ],
         )?;
         Ok(())
@@ -1487,6 +1521,8 @@ fn entry_from_row(row: &Row<'_>) -> rusqlite::Result<Entry> {
         updated_at: row.get(20)?,
         deleted: row.get::<_, i64>(21)? != 0,
         mood: parse_opt(row.get(22)?, 22)?,
+        paused_at: row.get(23)?,
+        paused_ms: row.get(24)?,
     })
 }
 

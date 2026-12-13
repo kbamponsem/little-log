@@ -33,6 +33,9 @@ pub struct TimerPayload {
     pub started_at: i64,
     /// The side of a breast feed, so the notification can offer "Switch side".
     pub feed_kind: Option<&'static str>,
+    /// When a feed is paused, so the notification can freeze its clock.
+    pub paused_at: Option<i64>,
+    pub paused_ms: i64,
 }
 
 impl From<&ActiveTimer> for TimerPayload {
@@ -44,6 +47,8 @@ impl From<&ActiveTimer> for TimerPayload {
             baby_name: timer.baby_name.clone(),
             started_at: timer.started_at,
             feed_kind: timer.feed_kind.map(|kind| kind.as_str()),
+            paused_at: timer.paused_at,
+            paused_ms: timer.paused_ms,
         }
     }
 }

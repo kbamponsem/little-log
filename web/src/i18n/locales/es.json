@@ -44,6 +44,8 @@
     "slept": "Durmió {{duration}}",
     "range": "{{start}} a {{end}}",
     "feedingNow": "toma en curso",
+    "feedingPaused": "toma en pausa",
+    "pausedElapsed": "En pausa {{elapsed}}",
     "pee": "Pipí: {{detail}}",
     "poop": "Caca: {{detail}}"
   },
@@ -146,6 +148,7 @@
     "feed": {
       "title": "Toma",
       "running": "Toma en curso",
+      "paused": "Toma en pausa",
       "last": "Última: {{ago}}",
       "empty": "Aún sin tomas"
     },
@@ -347,6 +350,9 @@
     "notePlaceholder": "¿Algo que merezca recordarse?",
     "start": "Empezar la toma",
     "logNow": "Registrar la toma ahora",
+    "paused": "En pausa",
+    "pause": "Pausar",
+    "resume": "Reanudar",
     "alreadyRunning": "Ya hay una toma en curso: termínala primero."
   },
   "diaperSheet": {

@@ -44,6 +44,8 @@
     "slept": "Dormiu {{duration}}",
     "range": "{{start}} às {{end}}",
     "feedingNow": "refeição em curso",
+    "feedingPaused": "refeição pausada",
+    "pausedElapsed": "Em pausa {{elapsed}}",
     "pee": "Xixi: {{detail}}",
     "poop": "Cocó: {{detail}}"
   },
@@ -146,6 +148,7 @@
     "feed": {
       "title": "Refeição",
       "running": "Refeição em curso",
+      "paused": "Refeição pausada",
       "last": "Última: {{ago}}",
       "empty": "Ainda sem refeições"
     },
@@ -347,6 +350,9 @@
     "notePlaceholder": "Algo que vale a pena recordar?",
     "start": "Começar a refeição",
     "logNow": "Registar a refeição agora",
+    "paused": "Pausada",
+    "pause": "Pausar",
+    "resume": "Retomar",
     "alreadyRunning": "Já há uma refeição em curso — termina-a primeiro."
   },
   "diaperSheet": {
