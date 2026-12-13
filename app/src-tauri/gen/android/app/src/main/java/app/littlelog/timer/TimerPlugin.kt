@@ -24,6 +24,8 @@ class TimerArgs {
     var babyName: String? = null
     var startedAt: Long = 0
     var feedKind: String? = null
+    var pausedAt: Long? = null
+    var pausedMs: Long = 0
 
     fun snapshot(): TimerSnapshot = TimerSnapshot(
         kind = kind,
@@ -32,6 +34,8 @@ class TimerArgs {
         babyName = babyName.orEmpty(),
         startedAt = startedAt,
         feedKind = feedKind,
+        pausedAt = pausedAt,
+        pausedMs = pausedMs,
     )
 }
 

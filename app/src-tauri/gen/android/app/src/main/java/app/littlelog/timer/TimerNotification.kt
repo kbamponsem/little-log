@@ -32,10 +32,15 @@ data class TimerSpec(
     val open: PendingIntent,
     /** Action shown beside the clock: Stop the feed, or open the wake-up sheet. */
     val stopLabel: String,    val stop: PendingIntent,
+    /** Feed only: Pause while running, Resume while paused. */
+    val pauseLabel: String? = null,
+    val pause: PendingIntent? = null,
     val smallIcon: Int,
     val color: Int,
-    /** Epoch millis when the activity started; the chronometer's origin. */
-    val startedAt: Long,
+    /** The chronometer's base: now minus the time already fed. */
+    val clockBase: Long,
+    /** A paused feed shows a static elapsed time instead of a ticking clock. */
+    val paused: Boolean = false,
     /** The open entry this notification represents; a stale stop cannot end a newer timer. */
     val entryId: String = "",
     /** Second row: the feed side, or a short hint to open the app. */
@@ -165,9 +170,9 @@ object TimerNotification {
             .setColor(spec.color)
             .setContentTitle(spec.title)
             .setContentText(spec.contentText)
-            .setWhen(spec.startedAt)
-            .setShowWhen(true)
-            .setUsesChronometer(true)
+            .setWhen(spec.clockBase)
+            .setShowWhen(!spec.paused)
+            .setUsesChronometer(!spec.paused)
             .setChronometerCountDown(false)
             .setOngoing(true)
             .setAutoCancel(false)
@@ -176,13 +181,24 @@ object TimerNotification {
             .setCategory(Notification.CATEGORY_STOPWATCH)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(spec.open)
-            .addAction(
+
+        spec.pause?.let { pause ->
+            builder.addAction(
                 Notification.Action.Builder(
                     Icon.createWithResource(context, spec.smallIcon),
-                    spec.stopLabel,
-                    spec.stop,
+                    spec.pauseLabel ?: "Pause",
+                    pause,
                 ).build(),
             )
+        }
+
+        builder.addAction(
+            Notification.Action.Builder(
+                Icon.createWithResource(context, spec.smallIcon),
+                spec.stopLabel,
+                spec.stop,
+            ).build(),
+        )
             .setStyle(Notification.BigTextStyle().bigText(spec.contentText))
             // Request Live Update treatment. The extra is understood by every
             // API 36 build, including 36.0, where promotion is simply ignored.
@@ -212,11 +228,12 @@ object TimerNotification {
             .setColor(spec.color)
             .setContentTitle(spec.title)
             .setContentText(spec.contentText)
-            // The system draws and ticks the count-up from the start timestamp;
-            // no RemoteViews and no app wake-up to refresh it.
-            .setWhen(spec.startedAt)
-            .setShowWhen(true)
-            .setUsesChronometer(true)
+            // The system draws and ticks the count-up from the base; no
+            // RemoteViews and no app wake-up to refresh it. A paused feed shows
+            // its frozen elapsed time in the text instead.
+            .setWhen(spec.clockBase)
+            .setShowWhen(!spec.paused)
+            .setUsesChronometer(!spec.paused)
             .setChronometerCountDown(false)
             .setOngoing(true)
             .setAutoCancel(false)
@@ -226,8 +243,12 @@ object TimerNotification {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(spec.open)
-            .addAction(0, spec.stopLabel, spec.stop)
             .addExtras(Bundle().apply { putString(EXTRA_ENTRY_ID, spec.entryId) })
+
+        spec.pause?.let { pause ->
+            builder.addAction(0, spec.pauseLabel, pause)
+        }
+        builder.addAction(0, spec.stopLabel, spec.stop)
 
         spec.switchSide?.let { switch ->
             builder.addAction(0, spec.switchSideLabel, switch)

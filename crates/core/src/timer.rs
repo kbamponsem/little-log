@@ -62,6 +62,10 @@ pub struct ActiveTimer {
     pub baby_name: String,
     pub started_at: Millis,
     pub feed_kind: Option<FeedKind>,
+    /// When a running feed is paused, if it is.
+    pub paused_at: Option<Millis>,
+    /// Completed pause time, already subtracted from the displayed elapsed.
+    pub paused_ms: Millis,
 }
 
 /// Every running feed and sleep, one per child per kind.
@@ -116,6 +120,16 @@ pub fn active_timers(repo: &Repo) -> Result<Vec<ActiveTimer>> {
                 entry.feed.kind
             } else {
                 None
+            },
+            paused_at: if kind == TimerKind::Feed {
+                entry.paused_at
+            } else {
+                None
+            },
+            paused_ms: if kind == TimerKind::Feed {
+                entry.paused_ms
+            } else {
+                0
             },
         };
 
@@ -203,6 +217,25 @@ mod tests {
         assert_eq!(timers[0].entry_id, second.id);
         assert_eq!(timers[0].started_at, second.occurred_at);
         assert_eq!(timers[0].feed_kind, Some(FeedKind::BreastRight));
+    }
+
+    #[test]
+    fn a_paused_feed_reports_its_pause_to_the_notification() {
+        let repo = Repo::open_in_memory().unwrap();
+        let baby = repo.ensure_baby("Ada").unwrap();
+        let baby_id = baby.id.unwrap();
+        let now = now_millis();
+
+        let mut feed = open_feed(&baby_id, now - 30 * 60_000, FeedKind::BreastLeft);
+        feed.paused_at = Some(now - 5 * 60_000);
+        feed.paused_ms = 10 * 60_000;
+        repo.force_entry(&feed).unwrap();
+
+        let timers = active_timers(&repo).unwrap();
+        assert_eq!(timers.len(), 1);
+        assert_eq!(timers[0].paused_at, Some(now - 5 * 60_000));
+        assert_eq!(timers[0].paused_ms, 10 * 60_000);
+        assert_eq!(timers[0].started_at, feed.occurred_at);
     }
 
     #[test]

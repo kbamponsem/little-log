@@ -195,17 +195,20 @@ export class AppStore extends Observable<AppStore> {
 
   /**
    * Re-read only when a feed or sleep that this WebView thought was running
-   * has been stopped elsewhere — the notification actions write the event
-   * without telling the page. A full `refresh()` on a timer would re-render
-   * every screen for no change, so compare first.
+   * has been stopped, paused or resumed elsewhere — the notification actions
+   * write the row without telling the page. A full `refresh()` on a timer would
+   * re-render every screen for no change, so compare first.
    */
-  async refreshIfSessionStopped(): Promise<void> {
+  async refreshIfSessionChanged(): Promise<void> {
     const feed = this.runningFeed();
     const sleep = this.runningSleep();
     if (!feed && !sleep) return;
     const entries = await this.repo.listEntries();
-    if (feed && entries.some((entry) => entry.kind === "feed" && !entry.ended_at)) return;
-    if (sleep && entries.some((entry) => entry.kind === "sleep" && !entry.ended_at)) return;
+    const nextFeed = entries.find((entry) => entry.kind === "feed" && !entry.ended_at);
+    const nextSleep = entries.find((entry) => entry.kind === "sleep" && !entry.ended_at);
+    const feedChanged = !!feed && !sameSession(feed, nextFeed);
+    const sleepChanged = !!sleep && !sameSession(sleep, nextSleep);
+    if (!feedChanged && !sleepChanged) return;
     this.setEntries(entries);
   }
 
@@ -247,6 +250,17 @@ export class AppStore extends Observable<AppStore> {
     if (now < due.getTime()) return false;
     return !this.today().some((entry) => entry.kind === "mood");
   }
+}
+
+/** True when `next` is the same running session with no pause/stop change. */
+function sameSession(current: Entry, next: Entry | undefined): boolean {
+  return (
+    !!next &&
+    next.id === current.id &&
+    next.ended_at === current.ended_at &&
+    next.paused_at === current.paused_at &&
+    next.paused_ms === current.paused_ms
+  );
 }
 
 /* ------------------------------------------------------------- singletons */

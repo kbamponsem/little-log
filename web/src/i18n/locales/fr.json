@@ -44,6 +44,8 @@
     "slept": "A dormi {{duration}}",
     "range": "{{start}} à {{end}}",
     "feedingNow": "repas en cours",
+    "feedingPaused": "repas en pause",
+    "pausedElapsed": "En pause {{elapsed}}",
     "pee": "Urine : {{detail}}",
     "poop": "Selles : {{detail}}"
   },
@@ -146,6 +148,7 @@
     "feed": {
       "title": "Repas",
       "running": "Repas en cours",
+      "paused": "Repas en pause",
       "last": "Dernier : {{ago}}",
       "empty": "Aucun repas"
     },
@@ -347,6 +350,9 @@
     "notePlaceholder": "Quelque chose à retenir ?",
     "start": "Commencer le repas",
     "logNow": "Noter le repas maintenant",
+    "paused": "En pause",
+    "pause": "Pause",
+    "resume": "Reprendre",
     "alreadyRunning": "Un repas est déjà en cours — arrêtez-le d'abord."
   },
   "diaperSheet": {

@@ -133,7 +133,12 @@ export class LlDetailSheet extends LLSheet {
         }
         if (breast && entry.ended_at !== null) {
           if (this.amountChanged || entry.amount != null) {
-            updated.ended_at = Math.min(occurred + this.amount * 60_000, Date.now());
+            // The picker holds feeding minutes, so the wall-clock end has to
+            // leave room for any paused time the feed already carries.
+            updated.ended_at = Math.min(
+              occurred + this.amount * 60_000 + entry.paused_ms,
+              Date.now(),
+            );
             updated.amount = this.amount;
             updated.amount_unit = "min";
           }
@@ -168,7 +173,10 @@ export class LlDetailSheet extends LLSheet {
 function feedMinutes(entry: Entry): number {
   if (entry.amount != null) return entry.amount;
   if (entry.ended_at !== null) {
-    return Math.max(0, Math.round((entry.ended_at - entry.occurred_at) / 60_000));
+    return Math.max(
+      0,
+      Math.round((entry.ended_at - entry.occurred_at - entry.paused_ms) / 60_000),
+    );
   }
   return 0;
 }

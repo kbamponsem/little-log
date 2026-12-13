@@ -49,12 +49,43 @@ pub fn validate_entry(entry: &Entry, now: Millis) -> Result<()> {
         return Err(CoreError::invalid("occurred_at cannot be in the future"));
     }
 
+    if entry.kind == EntryKind::Feed {
+        validate_pause(entry, now)?;
+    } else if entry.paused_at.is_some() || entry.paused_ms != 0 {
+        return Err(CoreError::invalid("only a feed can be paused"));
+    }
+
     match entry.kind {
         EntryKind::Feed => validate_feed(entry),
         EntryKind::Sleep => validate_sleep(entry),
         EntryKind::Diaper => validate_diaper(entry),
         EntryKind::Mood => validate_mood(entry),
     }
+}
+
+fn validate_pause(entry: &Entry, now: Millis) -> Result<()> {
+    if entry.paused_ms < 0 {
+        return Err(CoreError::invalid("paused_ms cannot be negative"));
+    }
+    if let Some(paused_at) = entry.paused_at {
+        if entry.ended_at.is_some() {
+            return Err(CoreError::invalid("a stopped feed cannot still be paused"));
+        }
+        if paused_at < entry.occurred_at {
+            return Err(CoreError::invalid("a feed cannot pause before it starts"));
+        }
+        if paused_at > now + FUTURE_SKEW_MS {
+            return Err(CoreError::invalid("paused_at cannot be in the future"));
+        }
+    }
+    if let Some(end) = entry.ended_at {
+        if entry.paused_ms > (end - entry.occurred_at).max(0) {
+            return Err(CoreError::invalid(
+                "paused time cannot be longer than the feed",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Convenience wrapper using the current clock.
@@ -246,6 +277,44 @@ mod tests {
 
         entry.ended_at = Some(999);
         assert!(validate_now(&entry).is_err());
+    }
+
+    #[test]
+    fn a_paused_feed_is_valid_but_a_stopped_feed_cannot_stay_paused() {
+        let mut entry = feed(FeedKind::BreastLeft);
+        entry.occurred_at = 1_000;
+        entry.paused_at = Some(2_000);
+        entry.paused_ms = 5_000;
+        assert!(validate_entry(&entry, 10_000).is_ok());
+
+        entry.ended_at = Some(9_000);
+        assert!(
+            validate_entry(&entry, 10_000).is_err(),
+            "a finished feed clears the open pause"
+        );
+    }
+
+    #[test]
+    fn paused_time_cannot_exceed_the_feed() {
+        let mut entry = feed(FeedKind::BreastLeft);
+        entry.occurred_at = 1_000;
+        entry.ended_at = Some(2_000);
+        entry.paused_ms = 2_000;
+        assert!(validate_entry(&entry, 10_000).is_err());
+
+        entry.paused_ms = 1_000;
+        assert!(validate_entry(&entry, 10_000).is_ok());
+    }
+
+    #[test]
+    fn only_a_feed_can_be_paused() {
+        let mut entry = Entry::new(EntryKind::Sleep, 1_000);
+        entry.paused_ms = 1;
+        assert!(validate_entry(&entry, 10_000).is_err());
+
+        entry.paused_ms = 0;
+        entry.paused_at = Some(2_000);
+        assert!(validate_entry(&entry, 10_000).is_err());
     }
 
     #[test]

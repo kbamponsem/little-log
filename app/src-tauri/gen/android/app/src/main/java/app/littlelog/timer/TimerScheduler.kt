@@ -3,6 +3,7 @@ package app.littlelog.timer
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import app.littlelog.MainActivity
@@ -23,8 +24,13 @@ data class TimerSnapshot(
     val babyName: String,
     val startedAt: Long,
     val feedKind: String?,
+    /** When a running feed was paused, or null while it is counting. */
+    val pausedAt: Long? = null,
+    /** Pause time already excluded from the elapsed clock. */
+    val pausedMs: Long = 0,
 ) {
     val isFeed: Boolean get() = kind == "feed"
+    val isPaused: Boolean get() = isFeed && pausedAt != null
 
     /** "Feeding · Ada", or just "Sleeping" before a child has a name. */
     val title: String
@@ -34,22 +40,36 @@ data class TimerSnapshot(
             return if (name.isEmpty()) base else "$base · $name"
         }
 
-    /** The second row: which side, then a hint that tapping opens the app. */
-    val contentText: String
-        get() {
-            val side = when (feedKind) {
-                "breast_left" -> "Breast left"
-                "breast_right" -> "Breast right"
-                "bottle" -> "Bottle"
-                "solids" -> "Solids"
-                else -> null
-            }
-            return if (side == null) "Tap to open" else "$side · Tap to open"
+    /** "Breast left", or null when the activity has no side to show. */
+    val sideText: String?
+        get() = when (feedKind) {
+            "breast_left" -> "Breast left"
+            "breast_right" -> "Breast right"
+            "bottle" -> "Bottle"
+            "solids" -> "Solids"
+            else -> null
         }
 
-    /** Only a breast feed has a side to switch; bottles and sleep have none. */
+    /** The second row: which side, then a hint that tapping opens the app. */
+    val contentText: String
+        get() = if (sideText == null) "Tap to open" else "$sideText · Tap to open"
+
+    /** How long the feed has actually run, excluding every pause. */
+    fun elapsedMs(now: Long = System.currentTimeMillis()): Long =
+        ((pausedAt ?: now) - startedAt - pausedMs).coerceAtLeast(0)
+
+    /** A paused feed has no live chronometer, so its row carries the frozen time. */
+    fun pausedContentText(now: Long = System.currentTimeMillis()): String {
+        val label = sideText ?: "Feeding"
+        return "$label · Paused ${DateUtils.formatElapsedTime(elapsedMs(now) / 1000)}"
+    }
+
+    /** Only a running breast feed has a side to switch; bottles and sleep have none. */
     val canSwitchSide: Boolean
-        get() = isFeed && (feedKind == "breast_left" || feedKind == "breast_right")
+        get() =
+            isFeed &&
+                !isPaused &&
+                (feedKind == "breast_left" || feedKind == "breast_right")
 
     companion object {
         fun from(json: JSONObject): TimerSnapshot? {
@@ -64,6 +84,8 @@ data class TimerSnapshot(
                 babyName = json.optString("baby_name"),
                 startedAt = json.optLong("started_at"),
                 feedKind = if (json.isNull("feed_kind")) null else json.optString("feed_kind"),
+                pausedAt = if (json.isNull("paused_at")) null else json.optLong("paused_at"),
+                pausedMs = json.optLong("paused_ms"),
             )
         }
 
@@ -172,6 +194,23 @@ object TimerScheduler {
         } else {
             null
         }
+        val paused = timer.isPaused
+        val now = System.currentTimeMillis()
+        val elapsed = timer.elapsedMs(now)
+        val pause = if (feed) {
+            PendingIntent.getBroadcast(
+                context,
+                notificationId * 4 + 3,
+                actionIntent(
+                    context,
+                    if (paused) TimerActionReceiver.ACTION_RESUME else TimerActionReceiver.ACTION_PAUSE,
+                    timer,
+                ),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        } else {
+            null
+        }
 
         return TimerSpec(
             notificationId = notificationId,
@@ -183,15 +222,18 @@ object TimerScheduler {
                 "Shows a running sleep while the app is in the background"
             },
             title = timer.title,
-            contentText = timer.contentText,
+            contentText = if (paused) timer.pausedContentText(now) else timer.contentText,
             open = open,
             stopLabel = if (feed) "Stop" else "Wake up",
             stop = stop,
+            pauseLabel = if (feed) (if (paused) "Resume" else "Pause") else null,
+            pause = pause,
             switchSideLabel = if (switch != null) "Switch side" else null,
             switchSide = switch,
             smallIcon = if (feed) R.drawable.ic_feed_timer else R.drawable.ic_widget_sleep,
             color = if (feed) 0xFF3E7C5A.toInt() else 0xFF5B6FB0.toInt(),
-            startedAt = timer.startedAt,
+            clockBase = now - elapsed,
+            paused = paused,
             entryId = timer.entryId,
         )
     }
@@ -211,8 +253,9 @@ object TimerScheduler {
  * JNI bridge into `little-log-core` for the timer notification
  * (see `app/src-tauri/src/widget.rs`).
  *
- * All three calls open the same SQLite file as the app. The stop and switch
- * author events, so they replicate exactly like the same action in the app.
+ * Every call opens the same SQLite file as the app. Stop and switch author
+ * events; pause and resume edit the local draft, exactly like the in-app
+ * buttons, because a running feed is not replicated until it stops.
  */
 object TimerBridge {
     init {
@@ -225,6 +268,12 @@ object TimerBridge {
 
     /** End the open entry with this id. Returns true when it was running. */
     external fun nativeStopTimer(dataDir: String, entryId: String): Boolean
+
+    /** Pause the running feed with this id. Returns true when it paused. */
+    external fun nativePauseTimer(dataDir: String, entryId: String): Boolean
+
+    /** Resume the paused feed with this id. Returns true when it resumed. */
+    external fun nativeResumeTimer(dataDir: String, entryId: String): Boolean
 
     /** Flip a breast feed to the other side. Returns true when it changed. */
     external fun nativeSwitchFeedSide(dataDir: String, entryId: String): Boolean

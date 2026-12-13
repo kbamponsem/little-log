@@ -12,7 +12,10 @@ import {
   labelOf,
 } from "./data/model";
 import type { Entry } from "./data/model";
+import { elapsedMs, isFeedPaused } from "./data/feed-time";
 import { t } from "./i18n";
+
+export { elapsedMs, isFeedPaused } from "./data/feed-time";
 
 /** Escape text for use in generated HTML. */
 export function esc(value: unknown): string {
@@ -122,8 +125,9 @@ export function entryDetail(entry: Entry): string {
   if (entry.kind === "feed") {
     if (entry.amount) return `${entry.amount} ${entry.amount_unit}`;
     if (entry.ended_at && entry.ended_at > entry.occurred_at) {
-      return dur(entry.ended_at - entry.occurred_at);
+      return dur(elapsedMs(entry));
     }
+    if (isFeedPaused(entry)) return t("format.feedingPaused");
     return entry.ended_at ? "" : t("format.feedingNow");
   }
   if (entry.kind === "mood") return "";
@@ -160,9 +164,7 @@ export function entryCsvDetails(entry: Entry): string {
   if (entry.kind === "sleep") return dur(sleepMs(entry));
   if (entry.kind === "feed") {
     if (entry.amount) return `${entry.amount} ${entry.amount_unit}`;
-    return entry.ended_at && entry.ended_at > entry.occurred_at
-      ? dur(entry.ended_at - entry.occurred_at)
-      : "";
+    return entry.ended_at && entry.ended_at > entry.occurred_at ? dur(elapsedMs(entry)) : "";
   }
   return entryDetail(entry);
 }

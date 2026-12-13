@@ -53,11 +53,11 @@ export class LlToday extends LLComponent {
     this.watch(store);
     this.watchLanguage();
     this.checkinTimer = window.setInterval(() => this.renderCheckin(), 30_000);
-    // A feed or sleep can also be stopped from its notification, which writes
-    // the event without telling this WebView. Check for that, but only
-    // re-render when the running session actually ended.
+    // A feed or sleep can also be stopped, paused or resumed from its
+    // notification, which writes the row without telling this WebView. Check
+    // for that, but only re-render when the running session actually changed.
     this.feedPoll = window.setInterval(() => {
-      void store.refreshIfSessionStopped().catch(() => undefined);
+      void store.refreshIfSessionChanged().catch(() => undefined);
     }, 10_000);
     this.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
@@ -112,6 +112,7 @@ export class LlToday extends LLComponent {
   private renderTiles(): void {
     const nextFeed = store.lastOf("feed");
     const feeding = store.runningFeed();
+    const feedPaused = feeding?.paused_at != null;
     const nextDiaper = store.lastOf("diaper");
     const lastMood = store.lastOf("mood");
     const live = store.runningSleep();
@@ -121,7 +122,9 @@ export class LlToday extends LLComponent {
       "tiles",
       tile({
         kind: "feed",
-        title: feeding ? t("today.feed.running") : t("today.feed.title"),
+        title: feeding
+          ? t(feedPaused ? "today.feed.paused" : "today.feed.running")
+          : t("today.feed.title"),
         subtitle: feeding
           ? ""
           : nextFeed
@@ -130,6 +133,8 @@ export class LlToday extends LLComponent {
         icon: feeding ? "hourglass" : "milk",
         running: !!feeding,
         timerStart: feeding?.occurred_at,
+        timerPausedAt: feeding?.paused_at ?? undefined,
+        timerPausedMs: feeding?.paused_ms,
       }),
       tile({
         kind: "sleep",
@@ -194,6 +199,8 @@ function tile(options: {
   icon: string;
   running?: boolean;
   timerStart?: number;
+  timerPausedAt?: number;
+  timerPausedMs?: number;
 }): LlTile {
   const element = new LlTile();
   element.setAttribute("kind", options.kind);
@@ -202,6 +209,12 @@ function tile(options: {
   element.setAttribute("icon", options.icon);
   if (options.running) element.setAttribute("running", "");
   if (options.timerStart) element.setAttribute("timer-start", String(options.timerStart));
+  if (options.timerPausedAt) {
+    element.setAttribute("timer-paused-at", String(options.timerPausedAt));
+  }
+  if (options.timerPausedMs) {
+    element.setAttribute("timer-paused-ms", String(options.timerPausedMs));
+  }
   return element;
 }
 

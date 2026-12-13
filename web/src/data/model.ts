@@ -48,6 +48,10 @@ export interface Entry {
   occurred_at: number;
   /** Sleep end; `null` while a sleep is still running. */
   ended_at: number | null;
+  /** When the running feed was paused; `null` while it is counting. */
+  paused_at: number | null;
+  /** Paused time already excluded from the feed's duration. */
+  paused_ms: number;
   feed_kind: FeedKind | null;
   amount: number | null;
   amount_unit: AmountUnit | null;
@@ -309,6 +313,8 @@ export function newEntry(fields: NewEntry): Entry {
     id: uuidv7(),
     baby_id: null,
     ended_at: null,
+    paused_at: null,
+    paused_ms: 0,
     feed_kind: null,
     amount: null,
     amount_unit: null,

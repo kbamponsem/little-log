@@ -86,6 +86,8 @@ pub fn resolve(events: &[Event], group: &GroupKey) -> Result<Option<Entry>> {
         kind: payload.kind,
         occurred_at: payload.occurred_at,
         ended_at: payload.ended_at,
+        paused_at: None,
+        paused_ms: payload.paused_ms,
         feed: payload.feed,
         diaper: payload.diaper,
         sleep: payload.sleep,
@@ -115,6 +117,9 @@ fn close_legacy_open_session(entry: &mut Entry) {
     if entry.ended_at.is_some() {
         return;
     }
+    // Pause is local to the running draft, so an open event cannot carry one.
+    entry.paused_at = None;
+    entry.paused_ms = 0;
     match entry.kind {
         EntryKind::Feed => {
             let length = match (entry.feed.amount_unit, entry.feed.amount) {
@@ -443,7 +448,7 @@ mod tests {
                     "SELECT id, baby_id, kind, occurred_at, ended_at, feed_kind, amount, amount_unit,
                             diaper_type, pee_shade, pee_amount, poop_color, consistency, poop_amount,
                             sleep_location, wake_mood, note, photo, caregiver_id, created_at,
-                            updated_at, deleted, mood
+                            updated_at, deleted, mood, paused_at, paused_ms
                        FROM entries WHERE id = ?1",
                     rusqlite::params![entry_id],
                     |row| {
@@ -453,6 +458,8 @@ mod tests {
                             kind: row.get::<_, String>(2)?.parse().unwrap(),
                             occurred_at: row.get(3)?,
                             ended_at: row.get(4)?,
+                            paused_at: row.get(23)?,
+                            paused_ms: row.get(24)?,
                             feed: FeedDetails {
                                 kind: row.get::<_, Option<String>>(5)?.map(|v| v.parse().unwrap()),
                                 amount: row.get(6)?,

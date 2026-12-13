@@ -66,6 +66,12 @@ pub struct Entry {
     pub occurred_at: Millis,
     #[serde(default)]
     pub ended_at: Option<Millis>,
+    /// When the feed was last paused, while it is still running.
+    #[serde(default)]
+    pub paused_at: Option<Millis>,
+    /// Completed pause time already folded into the duration.
+    #[serde(default)]
+    pub paused_ms: Millis,
     #[serde(flatten)]
     pub feed: FeedDetails,
     #[serde(flatten)]
@@ -98,6 +104,8 @@ impl Entry {
             kind,
             occurred_at,
             ended_at: None,
+            paused_at: None,
+            paused_ms: 0,
             feed: FeedDetails::default(),
             diaper: DiaperDetails::default(),
             sleep: SleepDetails::default(),
@@ -120,9 +128,54 @@ impl Entry {
         self.kind == EntryKind::Feed && self.ended_at.is_none() && !self.deleted
     }
 
-    /// Sleep length so far (`now` used while a sleep is running).
+    /// A feed that is running but currently paused.
+    pub fn is_paused(&self) -> bool {
+        self.kind == EntryKind::Feed
+            && self.ended_at.is_none()
+            && self.paused_at.is_some()
+            && !self.deleted
+    }
+
+    /// Length so far, excluding any paused time (`now` used while running).
     pub fn duration_ms(&self, now: Millis) -> i64 {
-        self.ended_at.unwrap_or(now) - self.occurred_at
+        // A paused feed has already stopped counting, so the pause instant is
+        // the effective end until it resumes.
+        let end = match self.ended_at {
+            Some(end) => end,
+            None => self.paused_at.unwrap_or(now),
+        };
+        (end - self.occurred_at - self.paused_ms).max(0)
+    }
+
+    /// Stop the clock for a running feed. Returns false when it was already
+    /// paused, stopped or deleted.
+    pub fn pause(&mut self, at: Millis) -> bool {
+        if self.deleted || self.ended_at.is_some() || self.paused_at.is_some() {
+            return false;
+        }
+        self.paused_at = Some(at.max(self.occurred_at));
+        true
+    }
+
+    /// Start counting again and keep the pause in `paused_ms`. Returns false
+    /// when the feed was not paused.
+    pub fn resume(&mut self, at: Millis) -> bool {
+        let Some(paused_at) = self.paused_at.take() else {
+            return false;
+        };
+        self.paused_ms = (self.paused_ms + (at - paused_at).max(0)).max(0);
+        true
+    }
+
+    /// Stop a running feed, folding an open pause into `paused_ms` first, so
+    /// `duration_ms` reports only the time it was actually feeding.
+    pub fn finish(&mut self, at: Millis) -> bool {
+        if self.ended_at.is_some() {
+            return false;
+        }
+        self.resume(at);
+        self.ended_at = Some(at.max(self.occurred_at + 1));
+        true
     }
 
     pub fn feed_label(&self) -> Option<&'static str> {
@@ -227,6 +280,8 @@ mod tests {
         assert_eq!(entry.feed.amount_unit, Some(AmountUnit::Minutes));
         assert!(!entry.deleted);
         assert!(entry.baby_id.is_none());
+        assert_eq!(entry.paused_at, None);
+        assert_eq!(entry.paused_ms, 0);
 
         let round_tripped: Entry =
             serde_json::from_str(&serde_json::to_string(&entry).unwrap()).unwrap();
@@ -302,5 +357,51 @@ mod tests {
         feed.ended_at = None;
         feed.deleted = true;
         assert!(!feed.is_feeding());
+    }
+
+    #[test]
+    fn pausing_freezes_the_clock_and_resuming_keeps_the_paused_time() {
+        let mut feed = Entry::new(EntryKind::Feed, 1_000);
+        feed.feed.kind = Some(FeedKind::BreastLeft);
+
+        assert!(feed.pause(11_000));
+        assert!(feed.is_paused());
+        assert_eq!(
+            feed.duration_ms(20_000),
+            10_000,
+            "time after the pause does not count"
+        );
+        assert!(!feed.pause(15_000), "a second pause is a no-op");
+
+        assert!(feed.resume(31_000));
+        assert!(!feed.is_paused());
+        assert_eq!(feed.paused_ms, 20_000);
+        assert_eq!(feed.duration_ms(36_000), 15_000);
+        assert!(!feed.resume(40_000), "resuming a running feed is a no-op");
+    }
+
+    #[test]
+    fn finishing_while_paused_folds_in_the_open_pause() {
+        let mut feed = Entry::new(EntryKind::Feed, 1_000);
+        feed.feed.kind = Some(FeedKind::Bottle);
+        feed.pause(11_000);
+
+        assert!(feed.finish(61_000));
+        assert_eq!(feed.ended_at, Some(61_000));
+        assert_eq!(feed.paused_at, None);
+        assert_eq!(feed.paused_ms, 50_000);
+        assert_eq!(feed.duration_ms(99_000), 10_000);
+        assert!(!feed.finish(70_000), "a stopped feed cannot finish twice");
+    }
+
+    #[test]
+    fn pausing_a_finished_feed_does_nothing() {
+        let mut feed = Entry::new(EntryKind::Feed, 1_000);
+        feed.feed.kind = Some(FeedKind::BreastLeft);
+        feed.ended_at = Some(2_000);
+
+        assert!(!feed.pause(3_000));
+        assert_eq!(feed.paused_at, None);
+        assert_eq!(feed.duration_ms(9_000), 1_000);
     }
 }
