@@ -8,11 +8,13 @@
 # versionCode from it.
 #
 # Usage:
-#   tools/release.sh                 # 0.1.1 -> 0.1.2
+#   tools/release.sh                 # 0.1.1 -> 0.1.2; 0.1.24 -> 0.2.0
 #   tools/release.sh minor           # 0.1.1 -> 0.2.0
 #   tools/release.sh major           # 0.1.1 -> 1.0.0
 #   tools/release.sh 0.2.3           # explicit
 #   tools/release.sh --dry-run minor # show the next version, change nothing
+#
+# Patch versions run 0–24; a patch bump from x.y.24 rolls to x.(y+1).0.
 #
 set -euo pipefail
 
@@ -20,6 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONF="$ROOT_DIR/app/src-tauri/tauri.conf.json"
 BRANCH="main"
+MAX_PATCH=24
 
 info() { printf '       %s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -31,6 +34,8 @@ Usage: ${0##*/} [--dry-run] [patch|minor|major|X.Y.Z]
 
 Bumps app/src-tauri/tauri.conf.json, commits it, tags it as v<version>, and
 pushes main and the tag. The tag starts the Android release workflow.
+
+Patch versions run 0–24; a patch bump from x.y.24 rolls to x.(y+1).0.
 
 Examples:
   ${0##*/}             # patch bump
@@ -71,15 +76,26 @@ IFS=. read -r major minor patch <<< "$current"
 major=$((10#$major))
 minor=$((10#$minor))
 patch=$((10#$patch))
+[ "$patch" -le "$MAX_PATCH" ] ||
+  fail "current version $current has patch $patch; patch versions run 0–$MAX_PATCH."
 
 case "$bump" in
-  patch) next="$major.$minor.$((patch + 1))" ;;
+  patch)
+    if [ "$patch" -ge "$MAX_PATCH" ]; then
+      next="$major.$((minor + 1)).0"
+    else
+      next="$major.$minor.$((patch + 1))"
+    fi
+    ;;
   minor) next="$major.$((minor + 1)).0" ;;
   major) next="$((major + 1)).0.0" ;;
   *)
     next="$bump"
     [[ "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
       fail "not 'patch', 'minor', 'major' or a version like 0.2.0: $bump"
+    IFS=. read -r _ _ next_patch <<< "$next"
+    [ "$((10#$next_patch))" -le "$MAX_PATCH" ] ||
+      fail "version $next has patch $next_patch; patch versions run 0–$MAX_PATCH."
     ;;
 esac
 

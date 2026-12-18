@@ -134,7 +134,8 @@ tools/release.sh patch     # or minor / major / X.Y.Z
 ```
 
 The script refuses to release without `docs/releases/<version>.md`, bumps the
-Tauri version, commits it, tags `v<version>`, and pushes. The tag starts the
+Tauri version, commits it, tags `v<version>`, and pushes. Patch versions run
+0–24; a patch bump from `x.y.24` rolls to `x.(y+1).0`. The tag starts the
 Android release workflow, which builds the universal APK and publishes it on
 GitHub.
 
