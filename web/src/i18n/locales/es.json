@@ -353,6 +353,7 @@
     "paused": "En pausa",
     "pause": "Pausar",
     "resume": "Reanudar",
+    "switchSide": "Cambiar de lado",
     "alreadyRunning": "Ya hay una toma en curso: termínala primero."
   },
   "diaperSheet": {

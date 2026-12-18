@@ -353,6 +353,7 @@
     "paused": "Pausiert",
     "pause": "Pausieren",
     "resume": "Fortsetzen",
+    "switchSide": "Seite wechseln",
     "alreadyRunning": "Eine Fütterung läuft bereits – beende sie zuerst."
   },
   "diaperSheet": {

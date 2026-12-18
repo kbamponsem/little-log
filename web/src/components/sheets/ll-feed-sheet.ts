@@ -3,6 +3,7 @@ import type { LlChipGroup } from "../ui/ll-chip-group";
 import type { LlAmountPicker } from "../ui/ll-amount-picker";
 import { defineComponent } from "../../core/component";
 import { capNow, clock, elapsedMs, setT, tv } from "../../format";
+import { finishFeed, oppositeBreastSide } from "../../data/feed-time";
 import { FEED_KINDS, labelOf } from "../../data/model";
 import type { AmountUnit, Entry, FeedKind } from "../../data/model";
 import { t } from "../../i18n";
@@ -18,11 +19,14 @@ export class LlFeedSheet extends LLSheet {
   private tick = 0;
   /** The running feed this sheet was opened on, or null for the log form. */
   private liveId: string | null = null;
+  /** Internal side switch changes the running id; don't close the sheet on it. */
+  private switchingSide = false;
 
   protected template(): string {
     const live = this.store.runningFeed();
     if (live) {
       const paused = live.paused_at !== null;
+      const canSwitch = !paused && oppositeBreastSide(live.feed_kind) !== null;
       return `
         ${closeButton()}
         <h3>${t("feedSheet.title")}</h3>
@@ -36,6 +40,11 @@ export class LlFeedSheet extends LLSheet {
           <button class="feed-secondary" type="button" data-action="${paused ? "resume" : "pause"}">
             ${t(paused ? "feedSheet.resume" : "feedSheet.pause")}
           </button>
+          ${
+            canSwitch
+              ? `<button class="feed-secondary" type="button" data-action="switch-side">${t("feedSheet.switchSide")}</button>`
+              : ""
+          }
         </div>
       `;
     }
@@ -105,7 +114,7 @@ export class LlFeedSheet extends LLSheet {
     // repaint it, and a stop elsewhere closes it. The idle form is left alone
     // so an unrelated store change cannot wipe what the parent is typing.
     this.watch(this.store, () => {
-      if (this.liveId === null) return;
+      if (this.liveId === null || this.switchingSide) return;
       const live = this.store.runningFeed();
       if (!live || live.id !== this.liveId) {
         this.close();
@@ -123,6 +132,7 @@ export class LlFeedSheet extends LLSheet {
       if (action === "stop") void this.stop();
       if (action === "pause") void this.pause();
       if (action === "resume") void this.resume();
+      if (action === "switch-side") void this.switchSide();
     });
 
     this.addEventListener("ll-change", (event) => {
@@ -207,6 +217,23 @@ export class LlFeedSheet extends LLSheet {
     }
   }
 
+  /** Switch a running breast feed to the other side, keeping the sheet open. */
+  private async switchSide(): Promise<void> {
+    this.error(null);
+    this.switchingSide = true;
+    try {
+      const started = await this.store.switchFeedSide();
+      this.switchingSide = false;
+      if (!started) return;
+      this.liveId = started.id;
+      this.render();
+    } catch (error) {
+      this.switchingSide = false;
+      this.error(this.message(error));
+      if (!this.store.runningFeed()) this.close();
+    }
+  }
+
   /** Start counting again, keeping the completed pause in the duration. */
   private async resume(): Promise<void> {
     this.error(null);
@@ -258,21 +285,6 @@ export class LlFeedSheet extends LLSheet {
       this.error(this.message(error));
     }
   }
-}
-
-/**
- * End a feed at `now`, folding an open pause into `paused_ms`. `ended_at` is
- * the wall-clock stop, while the derived duration still excludes the pause.
- */
-function finishFeed(live: Entry, now: number): Entry {
-  const pausedNow = live.paused_at === null ? 0 : Math.max(0, now - live.paused_at);
-  return {
-    ...live,
-    ended_at: now,
-    paused_at: null,
-    paused_ms: live.paused_ms + pausedNow,
-    updated_at: Date.now(),
-  };
 }
 
 defineComponent("ll-feed-sheet", LlFeedSheet);

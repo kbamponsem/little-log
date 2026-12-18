@@ -3,6 +3,7 @@ import { Observable } from "../core/observable";
 import { isToday } from "../format";
 import { t } from "../i18n";
 import { sleepMsIn } from "./day-totals";
+import { finishFeed, oppositeBreastSide } from "./feed-time";
 import type { Baby, Entry, EntryKind, MoodSchedule, NewEntry, Theme } from "./model";
 import { DEFAULT_MOOD_SCHEDULE, newEntry } from "./model";
 import { Repository } from "./repository";
@@ -110,6 +111,33 @@ export class AppStore extends Observable<AppStore> {
   /** Log a new entry from a sheet: fills defaults, saves, updates the view. */
   async log(fields: NewEntry): Promise<Entry> {
     return this.saveEntry(newEntry(fields));
+  }
+
+  /**
+   * Switch a running breast feed to the other side.
+   *
+   * The parent sees one continuous feed, but the log keeps both halves: the
+   * current local draft is closed as the first event and a new local draft
+   * opens on the other side at that same instant. This mirrors the Android
+   * notification action, so each side stays an ordinary entry that replicates
+   * once it stops.
+   */
+  async switchFeedSide(): Promise<Entry | null> {
+    const live = this.runningFeed();
+    const next = oppositeBreastSide(live?.feed_kind);
+    if (!live || live.paused_at !== null || !next) return null;
+
+    // The two halves meet with no gap or overlap. Clamp like a stop so a feed
+    // switched in the same millisecond still produces valid rows.
+    const switchedAt = Math.max(Date.now(), live.occurred_at + 1);
+    await this.saveEntry(finishFeed(live, switchedAt));
+    return this.log({
+      kind: "feed",
+      baby_id: live.baby_id,
+      occurred_at: switchedAt,
+      feed_kind: next,
+      caregiver_id: live.caregiver_id,
+    });
   }
 
   async deleteEntry(entryId: string): Promise<void> {
