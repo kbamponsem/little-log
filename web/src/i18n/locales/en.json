@@ -367,6 +367,7 @@
     "paused": "Paused",
     "pause": "Pause",
     "resume": "Resume",
+    "switchSide": "Switch side",
     "alreadyRunning": "A feed is already running — stop it first."
   },
   "diaperSheet": {
