@@ -5,6 +5,7 @@ import { ui } from "../../core/ui-store";
 import type { InviteRole } from "../../core/ui-store";
 import type {
   Caregiver,
+  FeedingMethod,
   JoinRequest,
   MoodSchedule,
   RendezvousSettings,
@@ -12,7 +13,7 @@ import type {
   SyncStatus,
   Theme,
 } from "../../data/model";
-import { INVITE_ROLES, THEMES } from "../../data/model";
+import { FEEDING_METHODS, INVITE_ROLES, THEMES } from "../../data/model";
 import { store } from "../../data/store";
 import { ic } from "../../icons";
 import { LANGUAGES, currentLanguage, setLanguage, t } from "../../i18n";
@@ -122,6 +123,12 @@ export class LlSettings extends LLComponent {
           <p class="note">${t("settings.moodNote")}</p>
         </ll-card>
 
+        <ll-card class="card" heading="${t("settings.feeding")}">
+          <div class="grp">${t("settings.feedingMethod")}</div>
+          <ll-chip-group data-role="feeding-method"></ll-chip-group>
+          <p class="note">${t("settings.feedingNote")}</p>
+        </ll-card>
+
         <ll-card class="card" heading="${t("settings.thisDevice")}">
           <div class="kv">
             <span class="label">${t("settings.deviceId")}</span>
@@ -164,6 +171,11 @@ export class LlSettings extends LLComponent {
         { id: "on", label: "common.on" },
       ],
       value: store.moodSchedule.enabled ? "on" : "off",
+      toggle: false,
+    });
+    this.querySelector<LlChipGroup>('[data-role="feeding-method"]')?.configure({
+      options: FEEDING_METHODS,
+      value: store.feedingMethod,
       toggle: false,
     });
     this.applyMoodSchedule();
@@ -229,6 +241,9 @@ export class LlSettings extends LLComponent {
       if (role === "mood-schedule") {
         void this.saveMoodSchedule({ ...store.moodSchedule, enabled: value === "on" });
       }
+      if (role === "feeding-method" && value) {
+        void this.saveFeedingMethod(value as FeedingMethod);
+      }
       if (role === "rendezvous" && value) {
         void this.saveRendezvous(value === "on", this.rendezvous?.intervalMinutes ?? 15);
       }
@@ -259,6 +274,14 @@ export class LlSettings extends LLComponent {
   private async saveMoodSchedule(schedule: MoodSchedule): Promise<void> {
     try {
       await store.saveMoodSchedule(schedule);
+    } catch (error) {
+      ui.toast("error", error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private async saveFeedingMethod(method: FeedingMethod): Promise<void> {
+    try {
+      await store.saveFeedingMethod(method);
     } catch (error) {
       ui.toast("error", error instanceof Error ? error.message : String(error));
     }

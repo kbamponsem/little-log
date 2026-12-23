@@ -18,7 +18,9 @@ and Android builds are published on
 - Live feed and sleep timers, including notification actions; only finished
   sessions are replicated, so peers never get a start without an end.
 - Cancel an accidental sleep without saving a nap.
-- A home-screen widget with Feed, Diaper, Sleep and Wake Up actions.
+- A home-screen widget with Diaper, Sleep and Wake Up actions, plus feed buttons
+  that follow the feeding method — Left and Right while breastfeeding, otherwise
+  Bottle or Solids — with one-tap start and stop.
 - Invites and join requests between devices.
 - Peer sync over QUIC with relay fallback, plus Android background sync.
 - A paged **Settings → View log** sync log.

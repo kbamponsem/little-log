@@ -6,7 +6,9 @@
 //! can show.
 
 use base64::Engine;
-use little_log_core::model::{Baby, Caregiver, Entry, JoinState, MoodSchedule, Role, Theme};
+use little_log_core::model::{
+    Baby, Caregiver, Entry, FeedingMethod, JoinState, MoodSchedule, Role, Theme,
+};
 use little_log_core::repo::JoinRequest;
 use little_log_core::timer::{active_timers, TimerKind};
 use little_log_core::{csv, invite, photo, validate, CoreError, Repo};
@@ -120,6 +122,25 @@ pub fn device_theme(state: State<'_, AppState>) -> CmdResult<Theme> {
 #[tauri::command]
 pub fn save_device_theme(state: State<'_, AppState>, theme: Theme) -> CmdResult<()> {
     state.repo().save_device_theme(theme).map_err(fail)
+}
+
+/// Which quick-feed buttons this device's home-screen widget shows.
+#[tauri::command]
+pub fn device_feeding_method(state: State<'_, AppState>) -> CmdResult<FeedingMethod> {
+    state.repo().feeding_method().map_err(fail)
+}
+
+#[tauri::command]
+pub fn save_device_feeding_method(
+    state: State<'_, AppState>,
+    method: FeedingMethod,
+) -> CmdResult<()> {
+    state
+        .repo()
+        .save_device_feeding_method(method)
+        .map_err(fail)?;
+    let _ = widget::refresh(state.widget_paths(), widget::tz_offset_minutes());
+    Ok(())
 }
 
 /// This device's daily mood check-in reminder. Local; never replicated.

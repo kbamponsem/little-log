@@ -119,6 +119,11 @@
       "light": "Clair",
       "dark": "Sombre"
     },
+    "feedingMethod": {
+      "breastfeeding": "Allaitement",
+      "bottle": "Biberon",
+      "solids": "Solides"
+    },
     "inviteRole": {
       "co_parent": "Co-parent",
       "caregiver": "Personne aidante"
@@ -302,6 +307,9 @@
     "moodReminder": "Rappel d'humeur",
     "checkInAt": "Noter à",
     "moodNote": "Affiche une carte de point quotidien dans Aujourd'hui après cette heure si aucune humeur n'a encore été notée. Sur cet appareil uniquement.",
+    "feeding": "Alimentation",
+    "feedingMethod": "Mode d'alimentation",
+    "feedingNote": "Modifie les boutons de repas rapide du widget de l'écran d'accueil. Sur cet appareil uniquement.",
     "thisDevice": "Cet appareil",
     "deviceId": "ID de l'appareil",
     "show": "Afficher",

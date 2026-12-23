@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget: 4x2 with the Little Log header above one row of four
-     actions. Feed and Diaper open the app on their sheet; Sleep and Wake Up log
-     in the background without launching the app. A tap anywhere else opens it.
+<!-- Home-screen widget: 4x2 with the Little Log header above one row of
+     actions. Feed buttons follow the feeding method (Left/Right while
+     breastfeeding, otherwise Bottle or Solids) and toggle feeding in the
+     background; Diaper opens the app on its sheet; Sleep and Wake Up log in
+     the background without launching the app. A tap anywhere else opens it.
      Four buttons need one row, so the old 4x3 default left a dead third row. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"

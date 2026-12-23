@@ -50,13 +50,19 @@
         entry("e3", "diaper", 50, { diaper_type: "pee", pee_shade: "normal" }),
         entry("e4", "mood", 200, { mood: "happy" }),
       ];
+      let feedingMethod = "breastfeeding";
       window.__TAURI_INTERNALS__ = {
-        invoke: async (cmd) => {
+        invoke: async (cmd, args) => {
           switch (cmd) {
             case "device_identity":
               return "preview-device";
             case "device_theme":
               return "dark";
+            case "device_feeding_method":
+              return feedingMethod;
+            case "save_device_feeding_method":
+              feedingMethod = args?.method ?? "breastfeeding";
+              return null;
             case "device_mood_schedule":
               return { enabled: false, minute: 1140 };
             case "list_babies":

@@ -23,8 +23,8 @@ pub use baby::Baby;
 pub use caregiver::Caregiver;
 pub use entry::{DiaperDetails, Entry, FeedDetails, SleepDetails};
 pub use enums::{
-    Amount, AmountUnit, Consistency, DiaperType, EntryKind, EventKind, FeedKind, JoinState, Mood,
-    PeeShade, PoopColor, Role, SleepLocation, Theme, WakeMood,
+    Amount, AmountUnit, Consistency, DiaperType, EntryKind, EventKind, FeedKind, FeedingMethod,
+    JoinState, Mood, PeeShade, PoopColor, Role, SleepLocation, Theme, WakeMood,
 };
 pub use schedule::MoodSchedule;
 

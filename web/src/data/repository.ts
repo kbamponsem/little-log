@@ -1,4 +1,4 @@
-import type { Baby, Caregiver, Entry, JoinProgress, JoinRequest, MoodSchedule, RendezvousSettings, Role, SyncLogEntry, SyncStatus, Theme } from "./model";
+import type { Baby, Caregiver, Entry, FeedingMethod, JoinProgress, JoinRequest, MoodSchedule, RendezvousSettings, Role, SyncLogEntry, SyncStatus, Theme } from "./model";
 import type { StorageAdapter } from "./storage";
 
 /**
@@ -20,6 +20,15 @@ export class Repository {
 
   saveTheme(theme: Theme): Promise<void> {
     return this.adapter.saveTheme(theme);
+  }
+
+  /** Which quick-feed buttons this device's home-screen widget shows. */
+  feedingMethod(): Promise<FeedingMethod> {
+    return this.adapter.feedingMethod();
+  }
+
+  saveFeedingMethod(method: FeedingMethod): Promise<void> {
+    return this.adapter.saveFeedingMethod(method);
   }
 
   /** This device's daily mood check-in reminder. */

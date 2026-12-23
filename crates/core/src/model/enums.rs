@@ -112,6 +112,26 @@ string_enum!(Theme {
 });
 
 string_enum!(
+    /// Which quick-feed buttons the home-screen widget shows.
+    ///
+    /// A device preference: one phone's feeding method is not stored on the
+    /// child, so it never travels to other devices.
+    FeedingMethod {
+        Breastfeeding => "breastfeeding", "Breastfeeding";
+        Bottle => "bottle", "Bottle";
+        Solids => "solids", "Solids"
+    }
+);
+
+// `string_enum!` owns the derive list, so Default is written out here.
+#[allow(clippy::derivable_impls)]
+impl Default for FeedingMethod {
+    fn default() -> Self {
+        Self::Breastfeeding
+    }
+}
+
+string_enum!(
     /// Where a device's request to join a child's log has got to.
     ///
     /// The invite link deliberately carries no group key, so a joiner can reach

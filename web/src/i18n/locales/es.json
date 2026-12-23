@@ -119,6 +119,11 @@
       "light": "Claro",
       "dark": "Oscuro"
     },
+    "feedingMethod": {
+      "breastfeeding": "Lactancia materna",
+      "bottle": "Biberón",
+      "solids": "Sólidos"
+    },
     "inviteRole": {
       "co_parent": "Coprogenitor/a",
       "caregiver": "Cuidador/a"
@@ -302,6 +307,9 @@
     "moodReminder": "Recordatorio de ánimo",
     "checkInAt": "Recordar a las",
     "moodNote": "Muestra una tarjeta de registro en Hoy después de esta hora si aún no se ha registrado el ánimo. Solo en este dispositivo.",
+    "feeding": "Alimentación",
+    "feedingMethod": "Método de alimentación",
+    "feedingNote": "Cambia los botones de toma rápida del widget de la pantalla de inicio. Solo en este dispositivo.",
     "thisDevice": "Este dispositivo",
     "deviceId": "ID del dispositivo",
     "show": "Mostrar",

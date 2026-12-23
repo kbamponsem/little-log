@@ -23,6 +23,8 @@ export type WakeMood = "calm" | "fussy" | "cried";
 export type Mood = "happy" | "content" | "fussy" | "unwell" | "hard_day";
 export type Role = "owner" | "co_parent" | "caregiver";
 export type Theme = "auto" | "light" | "dark";
+/** Which quick-feed buttons this device's home-screen widget shows. Local only. */
+export type FeedingMethod = "breastfeeding" | "bottle" | "solids";
 
 /** This device's daily mood check-in reminder. Local, never replicated. */
 export interface MoodSchedule {
@@ -273,6 +275,12 @@ export const THEMES: Labeled<Theme>[] = [
   { id: "auto", label: "option.theme.auto" },
   { id: "light", label: "option.theme.light" },
   { id: "dark", label: "option.theme.dark" },
+];
+
+export const FEEDING_METHODS: Labeled<FeedingMethod>[] = [
+  { id: "breastfeeding", label: "option.feedingMethod.breastfeeding" },
+  { id: "bottle", label: "option.feedingMethod.bottle" },
+  { id: "solids", label: "option.feedingMethod.solids" },
 ];
 
 export const INVITE_ROLES: Labeled<Extract<Role, "co_parent" | "caregiver">>[] = [

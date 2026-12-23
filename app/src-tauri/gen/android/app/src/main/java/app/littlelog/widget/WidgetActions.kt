@@ -11,6 +11,7 @@ object WidgetActions {
     const val BREAST_LEFT = "breast_left"
     const val BREAST_RIGHT = "breast_right"
     const val BOTTLE = "bottle"
+    const val SOLIDS = "solids"
     const val PEE = "pee"
     const val POOP = "poop"
     const val SLEEP_TOGGLE = "sleep_toggle"
@@ -32,6 +33,7 @@ object WidgetActions {
         BREAST_LEFT,
         BREAST_RIGHT,
         BOTTLE,
+        SOLIDS,
         PEE,
         POOP,
         SLEEP_TOGGLE,

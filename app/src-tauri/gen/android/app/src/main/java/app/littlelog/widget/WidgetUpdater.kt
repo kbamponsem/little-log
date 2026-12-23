@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,7 +50,13 @@ object WidgetUpdater {
         val glanceManager = GlanceAppWidgetManager(context)
         val widget = LittleLogWidget()
         for (appWidgetId in appWidgetIds) {
-            widget.update(context, glanceManager.getGlanceIdBy(appWidgetId))
+            val glanceId = glanceManager.getGlanceIdBy(appWidgetId)
+            // Bump Glance's state so an already-open session recomposes and
+            // re-reads widget_state.json instead of keeping the old buttons.
+            updateAppWidgetState(context, glanceId) { prefs ->
+                prefs[LittleLogWidget.STATE_REVISION_KEY] = System.nanoTime()
+            }
+            widget.update(context, glanceId)
         }
     }
 

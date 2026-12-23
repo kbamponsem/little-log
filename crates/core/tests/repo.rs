@@ -1,8 +1,8 @@
 //! Repository behaviour: last-write-wins, tombstones, cursor paging, invites.
 
 use little_log_core::model::{
-    AmountUnit, Baby, Caregiver, DiaperType, Entry, EntryKind, FeedKind, JoinState, Mood,
-    MoodSchedule, Role, Theme,
+    AmountUnit, Baby, Caregiver, DiaperType, Entry, EntryKind, FeedKind, FeedingMethod, JoinState,
+    Mood, MoodSchedule, Role, Theme,
 };
 use little_log_core::sync::Cursor;
 use little_log_core::{validate, Repo};
@@ -95,6 +95,25 @@ fn the_mood_schedule_is_a_device_setting() {
             minute: 1440
         })
         .is_err());
+}
+
+#[test]
+fn the_feeding_method_is_a_device_setting() {
+    let repo = Repo::open_in_memory().unwrap();
+
+    assert_eq!(
+        repo.feeding_method().unwrap(),
+        FeedingMethod::Breastfeeding,
+        "a fresh device defaults to breastfeeding"
+    );
+
+    repo.save_device_feeding_method(FeedingMethod::Bottle)
+        .unwrap();
+    assert_eq!(repo.feeding_method().unwrap(), FeedingMethod::Bottle);
+
+    repo.save_device_feeding_method(FeedingMethod::Solids)
+        .unwrap();
+    assert_eq!(repo.feeding_method().unwrap(), FeedingMethod::Solids);
 }
 
 #[test]
