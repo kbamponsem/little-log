@@ -30,8 +30,8 @@ pub use event::Event;
 pub use keystore::{device_key, KeyStore};
 pub use log::EventLog;
 pub use model::{
-    Baby, Caregiver, DiaperDetails, Entry, EntryKind, FeedDetails, JoinState, MoodSchedule, Role,
-    SleepDetails, Theme,
+    Baby, Caregiver, DiaperDetails, Entry, EntryKind, FeedDetails, FeedingMethod, JoinState,
+    MoodSchedule, Role, SleepDetails, Theme,
 };
 pub use payload::EntryPayload;
 pub use pending::{DrainReport, PendingAction, WidgetAction, WidgetState};

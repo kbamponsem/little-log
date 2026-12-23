@@ -14,6 +14,16 @@ data class WidgetState(
     val sleepingSince: Long?,
     val feedsToday: Int,
     val diapersToday: Int,
+    /** Breastfeeding, bottle or solids — decides which feed buttons are shown. */
+    val feedingMethod: String,
+    /** The feed kind currently running, so its button can change colour. */
+    val runningFeedKind: String?,
+    /** When the running feed started, for the live elapsed clock. */
+    val runningFeedSince: Long?,
+    /** When the running feed was paused, if it is paused. */
+    val runningFeedPausedAt: Long?,
+    /** Pause time already excluded from the running feed. */
+    val runningFeedPausedMs: Long,
 ) {
     /**
      * Whether a sleep is running — the Sleep button reads "Wake" when it is.
@@ -24,6 +34,9 @@ data class WidgetState(
      */
     val isSleeping: Boolean get() = sleepingSince != null
 
+    /** True when the feed button for [kind] is the one currently running. */
+    fun isFeedRunning(kind: String): Boolean = runningFeedKind == kind
+
     companion object {
         val empty = WidgetState(
             babyName = "",
@@ -31,6 +44,11 @@ data class WidgetState(
             sleepingSince = null,
             feedsToday = 0,
             diapersToday = 0,
+            feedingMethod = "breastfeeding",
+            runningFeedKind = null,
+            runningFeedSince = null,
+            runningFeedPausedAt = null,
+            runningFeedPausedMs = 0,
         )
 
         /** Read the state file; a missing or unreadable file means "nothing logged". */
@@ -45,6 +63,23 @@ data class WidgetState(
                     sleepingSince = if (json.isNull("sleeping_since")) null else json.getLong("sleeping_since"),
                     feedsToday = json.optInt("feeds_today", 0),
                     diapersToday = json.optInt("diapers_today", 0),
+                    feedingMethod = json.optString("feeding_method", "breastfeeding"),
+                    runningFeedKind = if (json.isNull("running_feed_kind")) {
+                        null
+                    } else {
+                        json.optString("running_feed_kind").takeIf { it.isNotEmpty() }
+                    },
+                    runningFeedSince = if (json.isNull("running_feed_started_at")) {
+                        null
+                    } else {
+                        json.getLong("running_feed_started_at")
+                    },
+                    runningFeedPausedAt = if (json.isNull("running_feed_paused_at")) {
+                        null
+                    } else {
+                        json.getLong("running_feed_paused_at")
+                    },
+                    runningFeedPausedMs = json.optLong("running_feed_paused_ms", 0),
                 )
             }.getOrElse { empty }
         }

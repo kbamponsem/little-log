@@ -3,6 +3,7 @@ import type {
   Baby,
   Caregiver,
   Entry,
+  FeedingMethod,
   JoinProgress,
   JoinRequest,
   MoodSchedule,
@@ -28,6 +29,10 @@ export interface StorageAdapter {
   /** This device's appearance preference. Local; never replicated. */
   theme(): Promise<Theme>;
   saveTheme(theme: Theme): Promise<void>;
+
+  /** Which quick-feed buttons this device's home-screen widget shows. Local. */
+  feedingMethod(): Promise<FeedingMethod>;
+  saveFeedingMethod(method: FeedingMethod): Promise<void>;
 
   /** This device's daily mood check-in reminder. Local; never replicated. */
   moodSchedule(): Promise<MoodSchedule>;
@@ -124,6 +129,14 @@ export class TauriAdapter implements StorageAdapter {
 
   saveTheme(theme: Theme): Promise<void> {
     return this.call<void>("save_device_theme", { theme });
+  }
+
+  feedingMethod(): Promise<FeedingMethod> {
+    return this.call<FeedingMethod>("device_feeding_method");
+  }
+
+  saveFeedingMethod(method: FeedingMethod): Promise<void> {
+    return this.call<void>("save_device_feeding_method", { method });
   }
 
   moodSchedule(): Promise<MoodSchedule> {

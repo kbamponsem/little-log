@@ -119,6 +119,11 @@
       "light": "Light",
       "dark": "Dark"
     },
+    "feedingMethod": {
+      "breastfeeding": "Breastfeeding",
+      "bottle": "Bottle",
+      "solids": "Solids"
+    },
     "inviteRole": {
       "co_parent": "Co-parent",
       "caregiver": "Caregiver"
@@ -316,6 +321,9 @@
     "moodReminder": "Mood reminder",
     "checkInAt": "Check in at",
     "moodNote": "Shows a check-in card on Today after this time if no mood has been logged yet. This device only.",
+    "feeding": "Feeding",
+    "feedingMethod": "Feeding method",
+    "feedingNote": "Changes the quick-feed buttons on the home-screen widget. This device only.",
     "thisDevice": "This device",
     "deviceId": "Device ID",
     "show": "Show",

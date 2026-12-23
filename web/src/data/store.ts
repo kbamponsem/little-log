@@ -4,7 +4,7 @@ import { isToday } from "../format";
 import { t } from "../i18n";
 import { sleepMsIn } from "./day-totals";
 import { finishFeed, oppositeBreastSide } from "./feed-time";
-import type { Baby, Entry, EntryKind, MoodSchedule, NewEntry, Theme } from "./model";
+import type { Baby, Entry, EntryKind, FeedingMethod, MoodSchedule, NewEntry, Theme } from "./model";
 import { DEFAULT_MOOD_SCHEDULE, newEntry } from "./model";
 import { Repository } from "./repository";
 import { storage } from "./storage";
@@ -29,6 +29,8 @@ export class AppStore extends Observable<AppStore> {
   deviceId: string | null = null;
   /** Appearance is a device preference, so it lives here and not on a baby. */
   theme: Theme = "dark";
+  /** Which quick-feed buttons this device's home-screen widget shows. */
+  feedingMethod: FeedingMethod = "breastfeeding";
   /** When this device should prompt for a daily mood check-in. */
   moodSchedule: MoodSchedule = { ...DEFAULT_MOOD_SCHEDULE };
 
@@ -61,6 +63,7 @@ export class AppStore extends Observable<AppStore> {
   async load(): Promise<void> {
     this.deviceId = await this.repo.identity();
     this.theme = await this.repo.theme();
+    this.feedingMethod = await this.repo.feedingMethod();
     this.moodSchedule = await this.repo.moodSchedule();
     this.babies = await this.repo.babies();
     const current = await this.repo.currentBaby();
@@ -190,6 +193,13 @@ export class AppStore extends Observable<AppStore> {
     this.theme = theme;
     this.notify();
     await this.repo.saveTheme(theme);
+  }
+
+  /** Set which quick-feed buttons this device's home-screen widget shows. */
+  async saveFeedingMethod(method: FeedingMethod): Promise<void> {
+    this.feedingMethod = method;
+    this.notify();
+    await this.repo.saveFeedingMethod(method);
   }
 
   /** Set this device's daily check-in reminder. Local only. */

@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use crate::clock::Clock;
 use crate::crypto::DeviceKey;
 use crate::error::{CoreError, Result};
-use crate::model::{DiaperType, Entry, EntryKind, FeedKind, Millis};
+use crate::model::{DiaperType, Entry, EntryKind, FeedKind, FeedingMethod, Millis};
 use crate::repo::Repo;
 use crate::validate::now_millis;
 
@@ -34,6 +34,7 @@ pub enum WidgetAction {
     BreastLeft,
     BreastRight,
     Bottle,
+    Solids,
     Pee,
     Poop,
     /// Start a sleep, or wake the baby up if one is running.
@@ -51,6 +52,7 @@ impl WidgetAction {
             WidgetAction::BreastLeft => "breast_left",
             WidgetAction::BreastRight => "breast_right",
             WidgetAction::Bottle => "bottle",
+            WidgetAction::Solids => "solids",
             WidgetAction::Pee => "pee",
             WidgetAction::Poop => "poop",
             WidgetAction::SleepToggle => "sleep_toggle",
@@ -64,6 +66,7 @@ impl WidgetAction {
             "breast_left" => Ok(WidgetAction::BreastLeft),
             "breast_right" => Ok(WidgetAction::BreastRight),
             "bottle" => Ok(WidgetAction::Bottle),
+            "solids" => Ok(WidgetAction::Solids),
             "pee" => Ok(WidgetAction::Pee),
             "poop" => Ok(WidgetAction::Poop),
             "sleep_toggle" => Ok(WidgetAction::SleepToggle),
@@ -220,16 +223,38 @@ fn apply(
     let occurred_at = if pending.at > 0 { pending.at } else { now };
     let mut is_new = true;
     let mut entry = match pending.action {
-        WidgetAction::BreastLeft | WidgetAction::BreastRight | WidgetAction::Bottle => {
-            let mut entry = Entry::new(EntryKind::Feed, occurred_at);
-            entry.feed.kind = Some(match pending.action {
+        WidgetAction::BreastLeft
+        | WidgetAction::BreastRight
+        | WidgetAction::Bottle
+        | WidgetAction::Solids => {
+            let kind = match pending.action {
                 WidgetAction::BreastLeft => FeedKind::BreastLeft,
                 WidgetAction::BreastRight => FeedKind::BreastRight,
-                _ => FeedKind::Bottle,
-            });
-            // One tap can't ask "how many minutes / ml" — leave the amount open
-            // so nothing is invented; it can be filled in from the app.
-            entry
+                WidgetAction::Bottle => FeedKind::Bottle,
+                _ => FeedKind::Solids,
+            };
+            match repo.running_feed()? {
+                Some(running) if running.feed.kind == Some(kind) => {
+                    // The active button toggles: a second tap stops the feed.
+                    let mut entry = running;
+                    entry.finish(occurred_at);
+                    is_new = false;
+                    entry
+                }
+                Some(_) => {
+                    // A different feed is already running; do not start a
+                    // second one or replace it with a stray tap.
+                    return Ok(false);
+                }
+                None => {
+                    let mut entry = Entry::new(EntryKind::Feed, occurred_at);
+                    entry.feed.kind = Some(kind);
+                    // One tap can't ask "how many minutes / ml" — leave the
+                    // amount open so nothing is invented; it can be filled in
+                    // from the app.
+                    entry
+                }
+            }
         }
         WidgetAction::Pee | WidgetAction::Poop => {
             let mut entry = Entry::new(EntryKind::Diaper, occurred_at);
@@ -280,14 +305,16 @@ fn apply(
     // produces an identical row, which last-write-wins then skips.
     entry.updated_at = occurred_at;
 
-    // A wake finishes a sleep. The start was a local draft, so this is the one
-    // event a peer should receive — not a start it might never see stopped.
-    let finished_sleep = entry.kind == EntryKind::Sleep && entry.ended_at.is_some();
+    // A finished feed or sleep is the one event a peer should receive — the
+    // running start was a local draft, so publishing it would leave a timer
+    // that might never end.
+    let finished_session =
+        matches!(entry.kind, EntryKind::Feed | EntryKind::Sleep) && entry.ended_at.is_some();
     let can_publish = match entry.baby_id.as_deref() {
         Some(id) => repo.group_key(id)?.is_some(),
         None => false,
     };
-    if finished_sleep && can_publish {
+    if finished_session && can_publish {
         repo.record_new_entry(key, clock, &entry)?;
         return Ok(true);
     }
@@ -313,6 +340,17 @@ pub struct WidgetState {
     pub sleeping_since: Option<Millis>,
     pub feeds_today: i64,
     pub diapers_today: i64,
+    /// Which quick-feed buttons the widget should show.
+    #[serde(default)]
+    pub feeding_method: FeedingMethod,
+    /// The kind of feed currently running, so its button can be highlighted.
+    pub running_feed_kind: Option<FeedKind>,
+    /// When the running feed started, for the widget's live chronometer.
+    pub running_feed_started_at: Option<Millis>,
+    /// When the running feed was paused, if it is paused.
+    pub running_feed_paused_at: Option<Millis>,
+    /// Completed pause time already excluded from the running feed.
+    pub running_feed_paused_ms: Millis,
 }
 
 /// Compute the widget's state for the child this device is looking at.
@@ -329,6 +367,7 @@ pub fn widget_state(repo: &Repo, now: Millis, tz_offset_minutes: i32) -> Result<
     let mut state = WidgetState::default();
     let mut feeds_today = 0;
     let mut diapers_today = 0;
+    state.feeding_method = repo.feeding_method()?;
 
     let current = repo.current_baby()?;
     state.baby_name = current
@@ -349,6 +388,12 @@ pub fn widget_state(repo: &Repo, now: Millis, tz_offset_minutes: i32) -> Result<
             state.sleeping_since = Some(entry.occurred_at);
         }
         if entry.kind == EntryKind::Feed {
+            if entry.ended_at.is_none() && state.running_feed_started_at.is_none() {
+                state.running_feed_kind = entry.feed.kind;
+                state.running_feed_started_at = Some(entry.occurred_at);
+                state.running_feed_paused_at = entry.paused_at;
+                state.running_feed_paused_ms = entry.paused_ms;
+            }
             state.last_feed_at = Some(
                 state
                     .last_feed_at
@@ -429,18 +474,16 @@ mod tests {
 
         for action in [
             WidgetAction::BreastLeft,
-            WidgetAction::BreastRight,
-            WidgetAction::Bottle,
             WidgetAction::Pee,
             WidgetAction::Poop,
         ] {
             append(&path, PendingAction::new(action, 10_000)).unwrap();
         }
         let report = drain_into(&path, &repo, Some("caregiver-1")).unwrap();
-        assert_eq!(report.applied, 5);
+        assert_eq!(report.applied, 3);
 
         let entries = repo.entries().unwrap();
-        assert_eq!(entries.len(), 5);
+        assert_eq!(entries.len(), 3);
         for entry in &entries {
             assert_eq!(entry.baby_id, baby.id);
             assert_eq!(entry.caregiver_id.as_deref(), Some("caregiver-1"));
@@ -454,20 +497,68 @@ mod tests {
             .filter(|entry| entry.kind == EntryKind::Feed)
             .map(|entry| entry.feed.kind)
             .collect();
-        assert_eq!(
-            feeds,
-            vec![
-                Some(FeedKind::Bottle),
-                Some(FeedKind::BreastRight),
-                Some(FeedKind::BreastLeft)
-            ]
-        );
+        assert_eq!(feeds, vec![Some(FeedKind::BreastLeft)]);
         let diapers: Vec<Option<DiaperType>> = entries
             .iter()
             .filter(|entry| entry.kind == EntryKind::Diaper)
             .map(|entry| entry.diaper.kind)
             .collect();
         assert_eq!(diapers.len(), 2);
+    }
+
+    #[test]
+    fn each_feed_button_starts_a_local_draft_and_stops_it_on_a_second_tap() {
+        for (action, kind, name) in [
+            (WidgetAction::BreastLeft, FeedKind::BreastLeft, "left"),
+            (WidgetAction::BreastRight, FeedKind::BreastRight, "right"),
+            (WidgetAction::Bottle, FeedKind::Bottle, "bottle"),
+            (WidgetAction::Solids, FeedKind::Solids, "solids"),
+        ] {
+            let path = temp_queue(name);
+            let repo = Repo::open_in_memory().unwrap();
+            repo.ensure_baby("Ada").unwrap();
+
+            append(&path, PendingAction::new(action, 10_000)).unwrap();
+            assert_eq!(drain_into(&path, &repo, None).unwrap().applied, 1);
+            let running = repo.running_feed().unwrap().expect("feed is running");
+            assert_eq!(running.feed.kind, Some(kind));
+            assert!(running.ended_at.is_none());
+            assert_eq!(
+                repo.log().for_entry(&running.id).unwrap().len(),
+                0,
+                "a running feed is a local draft"
+            );
+
+            append(&path, PendingAction::new(action, 70_000)).unwrap();
+            assert_eq!(drain_into(&path, &repo, None).unwrap().applied, 1);
+            assert!(repo.running_feed().unwrap().is_none());
+            let stopped = repo.entry(&running.id).unwrap().unwrap();
+            assert_eq!(stopped.ended_at, Some(70_000));
+            let events = repo.log().for_entry(&running.id).unwrap();
+            assert_eq!(events.len(), 1, "the stop authors the finished feed");
+            assert_eq!(events[0].kind, EventKind::Create);
+
+            let _ = std::fs::remove_dir_all(path.parent().unwrap());
+        }
+    }
+
+    #[test]
+    fn a_different_feed_tap_does_not_replace_the_running_feed() {
+        let path = temp_queue("different-feed");
+        let repo = Repo::open_in_memory().unwrap();
+        repo.ensure_baby("Ada").unwrap();
+
+        append(&path, PendingAction::new(WidgetAction::BreastLeft, 10_000)).unwrap();
+        assert_eq!(drain_into(&path, &repo, None).unwrap().applied, 1);
+
+        append(&path, PendingAction::new(WidgetAction::BreastRight, 20_000)).unwrap();
+        assert_eq!(drain_into(&path, &repo, None).unwrap().applied, 0);
+        let running = repo.running_feed().unwrap().expect("left is still running");
+        assert_eq!(running.feed.kind, Some(FeedKind::BreastLeft));
+        assert_eq!(running.occurred_at, 10_000);
+        assert_eq!(repo.count_entries().unwrap(), 1);
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[test]
@@ -567,7 +658,7 @@ mod tests {
     fn replaying_a_tap_cannot_duplicate_it() {
         let path = temp_queue("idempotent");
         let repo = Repo::open_in_memory().unwrap();
-        let tap = PendingAction::new(WidgetAction::Bottle, 9_000);
+        let tap = PendingAction::new(WidgetAction::Pee, 9_000);
 
         append(&path, tap.clone()).unwrap();
         drain_into(&path, &repo, None).unwrap();
@@ -581,7 +672,7 @@ mod tests {
         assert_eq!(repo.count_entries().unwrap(), 1);
 
         // … and a fresh tap still works.
-        append(&path, PendingAction::new(WidgetAction::Bottle, 10_000)).unwrap();
+        append(&path, PendingAction::new(WidgetAction::Pee, 10_000)).unwrap();
         assert_eq!(drain_into(&path, &repo, None).unwrap().applied, 1);
         assert_eq!(repo.count_entries().unwrap(), 2);
     }
@@ -609,6 +700,36 @@ mod tests {
 
         let sleep = repo.entries().unwrap().into_iter().next().unwrap();
         assert_eq!(sleep.ended_at, Some(100_001));
+    }
+
+    #[test]
+    fn the_widget_state_carries_the_feeding_method_and_running_feed_kind() {
+        let repo = Repo::open_in_memory().unwrap();
+        let now = 1_760_000_000_000;
+        let baby_id = repo.ensure_baby("Ada").unwrap().id;
+
+        repo.save_device_feeding_method(FeedingMethod::Bottle)
+            .unwrap();
+        let started_at = now - 5 * 60_000;
+        let mut feed = Entry::new(EntryKind::Feed, started_at);
+        feed.feed.kind = Some(FeedKind::Bottle);
+        feed.baby_id = baby_id;
+        repo.save_local_entry(&feed).unwrap();
+
+        let state = widget_state(&repo, now, 0).unwrap();
+        assert_eq!(state.feeding_method, FeedingMethod::Bottle);
+        assert_eq!(state.running_feed_kind, Some(FeedKind::Bottle));
+        assert_eq!(state.running_feed_started_at, Some(started_at));
+        assert_eq!(state.running_feed_paused_at, None);
+        assert_eq!(state.running_feed_paused_ms, 0);
+
+        let paused_at = now - 60_000;
+        feed.paused_at = Some(paused_at);
+        feed.paused_ms = 30_000;
+        repo.save_local_entry(&feed).unwrap();
+        let state = widget_state(&repo, now, 0).unwrap();
+        assert_eq!(state.running_feed_paused_at, Some(paused_at));
+        assert_eq!(state.running_feed_paused_ms, 30_000);
     }
 
     #[test]

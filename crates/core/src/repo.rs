@@ -15,14 +15,14 @@ use crate::error::{CoreError, Result};
 use crate::keystore::{self, SqliteKeyStore};
 use crate::log::EventLog;
 use crate::model::{
-    Baby, Caregiver, DiaperDetails, Entry, FeedDetails, JoinState, Millis, MoodSchedule, Role,
-    SleepDetails, Theme,
+    Baby, Caregiver, DiaperDetails, Entry, FeedDetails, FeedingMethod, JoinState, Millis,
+    MoodSchedule, Role, SleepDetails, Theme,
 };
 use crate::sync::{self, Cursor};
 use crate::validate::now_millis;
 
 /// Bumped whenever the schema below changes; see [`Repo::migrate`].
-pub const SCHEMA_VERSION: i64 = 16;
+pub const SCHEMA_VERSION: i64 = 17;
 
 const ENTRY_COLUMNS: &str = "id, baby_id, kind, occurred_at, ended_at, feed_kind, amount, \
      amount_unit, diaper_type, pee_shade, pee_amount, poop_color, consistency, poop_amount, \
@@ -422,6 +422,15 @@ impl Repo {
             // database can carry the columns with an older `user_version`.
             self.ensure_column("entries", "paused_at", "INTEGER")?;
             self.ensure_column("entries", "paused_ms", "INTEGER NOT NULL DEFAULT 0")?;
+        }
+        if version < 17 {
+            // Which quick-feed buttons the home-screen widget shows. Local,
+            // like the theme and the mood schedule.
+            self.ensure_column(
+                "device_settings",
+                "feeding_method",
+                "TEXT NOT NULL DEFAULT 'breastfeeding'",
+            )?;
         }
         if version < SCHEMA_VERSION {
             self.conn
@@ -835,6 +844,25 @@ impl Repo {
         self.conn.execute(
             "UPDATE device_settings SET theme = ?1 WHERE id = 1",
             params![theme.as_str()],
+        )?;
+        Ok(())
+    }
+
+    /// Which quick-feed buttons this device's home-screen widget shows.
+    pub fn feeding_method(&self) -> Result<FeedingMethod> {
+        let stored: String = self.conn.query_row(
+            "SELECT feeding_method FROM device_settings WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )?;
+        FeedingMethod::parse(&stored)
+    }
+
+    /// Set this device's feeding method.
+    pub fn save_device_feeding_method(&self, method: FeedingMethod) -> Result<()> {
+        self.conn.execute(
+            "UPDATE device_settings SET feeding_method = ?1 WHERE id = 1",
+            params![method.as_str()],
         )?;
         Ok(())
     }

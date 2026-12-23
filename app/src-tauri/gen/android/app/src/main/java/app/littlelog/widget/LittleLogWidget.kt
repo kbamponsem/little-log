@@ -2,17 +2,23 @@ package app.littlelog.widget
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.currentState
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
+import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionSendBroadcast
 import androidx.glance.appwidget.action.actionStartActivity
@@ -42,12 +48,13 @@ import app.littlelog.MainActivity
 import app.littlelog.R
 
 /**
- * The home-screen widget: four one-tap actions.
+ * The home-screen widget: one-tap feed, diaper and sleep actions.
  *
- * Feed and Diaper open the app carrying that action, and `MainActivity` hands
- * it to the matching sheet. Sleep and Wake Up stay on the home screen: a
- * broadcast reaches [WidgetActionReceiver] in the app process, which applies
- * the tap through the Rust core and redraws without opening anything.
+ * The feed buttons follow the device's feeding method: breastfeeding shows
+ * Left and Right buttons, while bottle or solids shows the matching single
+ * button. Tapping a feed button starts that feed in the background; while it
+ * runs the button turns gold and tapping it again stops the feed. Sleep and
+ * Wake Up work the same way. Diaper opens the app on its sheet.
  *
  * The buttons carry the app's category colours — feed is the butter yellow,
  * sleep the periwinkle, diaper the pink, wake-up the mood green — so the widget
@@ -59,11 +66,21 @@ import app.littlelog.R
  */
 class LittleLogWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Read *inside* the composition. A value captured out here is fixed for
-        // the life of the session, so an update event would recompose the widget
-        // with the numbers it had when the session started — which is how a tap
-        // could be logged, stored, and still not appear until the app restarted.
-        provideContent { WidgetContent(context, WidgetState.read(context)) }
+        provideContent {
+            // Subscribe to Glance's preferences state. An update event only
+            // recomposes when that state changed, so WidgetUpdater bumps this
+            // revision before asking for a redraw; without it a tap logged
+            // while the session was open would keep drawing the old state.
+            currentState<androidx.datastore.preferences.core.Preferences>()
+            // Read the state file *inside* the composition so the recompose
+            // picks up the numbers Rust just wrote.
+            WidgetContent(context, WidgetState.read(context))
+        }
+    }
+
+    companion object {
+        /** Bumped by [WidgetUpdater] on every redraw request to force a recompose. */
+        internal val STATE_REVISION_KEY = longPreferencesKey("widget_state_revision")
     }
 }
 
@@ -72,6 +89,7 @@ private val bg = ColorProvider(day = Color(0xFFEEF1EF), night = Color(0xFF0F2A1D
 // The app's category colours (see web/src/styles/tokens.css). Day and night are
 // both pastels, so one dark ink reads on all of them.
 private val feed = ColorProvider(day = Color(0xFFF7E9A6), night = Color(0xFFD9C46A))
+private val feedActive = ColorProvider(day = Color(0xFFF2B84B), night = Color(0xFFE0A93A))
 private val sleepTint = ColorProvider(day = Color(0xFFB9C8F5), night = Color(0xFF8FA3E8))
 private val diaper = ColorProvider(day = Color(0xFFF6B5C4), night = Color(0xFFE58FA5))
 private val wake = ColorProvider(day = Color(0xFFB9E6C8), night = Color(0xFF7FC99C))
@@ -81,10 +99,127 @@ private val ink = ColorProvider(day = Color(0xFF0F2418), night = Color(0xFFD6F2E
 
 /** Big enough to read at a glance and to hit without looking. */
 private val buttonStyle = TextStyle(color = onTint, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+/** Five buttons share one row when breastfeeding, so trim the label slightly. */
+private val compactButtonStyle =
+    TextStyle(color = onTint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
 private val titleStyle = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+private val timerLabelStyle = TextStyle(color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
+/** A running activity shown as a live clock in the widget header. */
+private data class WidgetTimer(val label: String, val elapsedMs: Long, val running: Boolean)
+
+/**
+ * The activity to time, if any: the running feed first, otherwise a running
+ * sleep. A paused feed freezes at the time already fed.
+ */
+private fun currentTimer(state: WidgetState): WidgetTimer? {
+    val now = System.currentTimeMillis()
+    val feedSince = state.runningFeedSince
+    if (state.runningFeedKind != null && feedSince != null) {
+        val pausedAt = state.runningFeedPausedAt
+        val elapsed = maxOf(0, (pausedAt ?: now) - feedSince - state.runningFeedPausedMs)
+        val label = when (state.runningFeedKind) {
+            WidgetActions.BREAST_LEFT -> "Left"
+            WidgetActions.BREAST_RIGHT -> "Right"
+            WidgetActions.BOTTLE -> "Bottle"
+            WidgetActions.SOLIDS -> "Solids"
+            else -> "Feeding"
+        }
+        return WidgetTimer(label, elapsed, running = pausedAt == null)
+    }
+    val sleepingSince = state.sleepingSince
+    if (state.isSleeping && sleepingSince != null) {
+        return WidgetTimer("Sleep", maxOf(0, now - sleepingSince), running = true)
+    }
+    return null
+}
+
+/** Turn a timer into a system Chronometer RemoteViews that ticks natively. */
+private fun timerRemoteViews(context: Context, timer: WidgetTimer): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_timer)
+    val base = SystemClock.elapsedRealtime() - timer.elapsedMs
+    views.setChronometer(R.id.widget_timer_clock, base, null, timer.running)
+    return views
+}
+
+/** One widget button, before its action is turned into a Glance clickable. */
+private data class ButtonSpec(
+    val label: String,
+    val icon: Int,
+    val color: WidgetColor,
+    val action: Action?,
+)
+
+/** Feed buttons for the current feeding method, with the running one gold. */
+private fun feedButtons(context: Context, state: WidgetState): List<ButtonSpec> =
+    when (state.feedingMethod) {
+        "bottle" -> listOf(
+            feedButton(
+                context,
+                state,
+                label = "Bottle",
+                icon = R.drawable.ic_widget_bottle,
+                kind = WidgetActions.BOTTLE,
+                action = WidgetActions.BOTTLE,
+            ),
+        )
+        "solids" -> listOf(
+            feedButton(
+                context,
+                state,
+                label = "Solids",
+                icon = R.drawable.ic_widget_solids,
+                kind = WidgetActions.SOLIDS,
+                action = WidgetActions.SOLIDS,
+            ),
+        )
+        else -> listOf(
+            feedButton(
+                context,
+                state,
+                label = "Left",
+                icon = R.drawable.ic_widget_breast_left,
+                kind = WidgetActions.BREAST_LEFT,
+                action = WidgetActions.BREAST_LEFT,
+            ),
+            feedButton(
+                context,
+                state,
+                label = "Right",
+                icon = R.drawable.ic_widget_breast_right,
+                kind = WidgetActions.BREAST_RIGHT,
+                action = WidgetActions.BREAST_RIGHT,
+            ),
+        )
+    }
+
+/** One feed button: active gold, blocked grey while another feed runs. */
+private fun feedButton(
+    context: Context,
+    state: WidgetState,
+    label: String,
+    icon: Int,
+    kind: String,
+    action: String,
+): ButtonSpec {
+    val running = state.isFeedRunning(kind)
+    val blocked = state.runningFeedKind != null && !running
+    return ButtonSpec(
+        label = label,
+        icon = icon,
+        color = when {
+            running -> feedActive
+            blocked -> idle
+            else -> feed
+        },
+        action = if (blocked) null else logAction(context, action),
+    )
+}
+
+@OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @Composable
 private fun WidgetContent(context: Context, state: WidgetState) {
+    val timer = currentTimer(state)
     Column(
         modifier = GlanceModifier
             .fillMaxWidth()
@@ -104,39 +239,49 @@ private fun WidgetContent(context: Context, state: WidgetState) {
             )
             Spacer(GlanceModifier.width(8.dp))
             Text("Little Log", style = titleStyle)
+            if (timer != null) {
+                Spacer(GlanceModifier.width(14.dp))
+                Text(timer.label, style = timerLabelStyle)
+                Spacer(GlanceModifier.width(6.dp))
+                AndroidRemoteViews(remoteViews = timerRemoteViews(context, timer))
+            }
         }
-        // Equal weights keep the four tiles the same width; the spacers are the
+        // Equal weights keep the buttons the same width; the spacers are the
         // only gap, so there is no extra space before the first or after the last.
-        Row(GlanceModifier.fillMaxWidth()) {
-            button(
-                label = "Feed",
-                icon = R.drawable.ic_widget_bottle,
-                color = feed,
-                action = openSheet(context, WidgetActions.FEED),
-            )
-            Spacer(GlanceModifier.width(8.dp))
-            button(
+        val buttons = feedButtons(context, state) + listOf(
+            ButtonSpec(
                 label = "Diaper",
                 icon = R.drawable.ic_widget_pee,
                 color = diaper,
                 action = openSheet(context, WidgetActions.DIAPER),
-            )
-            Spacer(GlanceModifier.width(8.dp))
+            ),
             // Only one of these applies at a time; the other stays visible but
             // inert, so the row never jumps around as sleep starts and ends.
-            button(
+            ButtonSpec(
                 label = "Sleep",
                 icon = R.drawable.ic_widget_sleep,
                 color = sleepTint,
                 action = if (state.isSleeping) null else logAction(context, WidgetActions.SLEEP),
-            )
-            Spacer(GlanceModifier.width(8.dp))
-            button(
+            ),
+            ButtonSpec(
                 label = "Wake Up",
                 icon = R.drawable.ic_widget_wake,
                 color = wake,
                 action = if (state.isSleeping) logAction(context, WidgetActions.WAKE_UP) else null,
-            )
+            ),
+        )
+        val compact = buttons.size > 4
+        Row(GlanceModifier.fillMaxWidth()) {
+            buttons.forEachIndexed { index, spec ->
+                if (index > 0) Spacer(GlanceModifier.width(8.dp))
+                button(
+                    label = spec.label,
+                    icon = spec.icon,
+                    color = spec.color,
+                    action = spec.action,
+                    compact = compact,
+                )
+            }
         }
     }
 }
@@ -170,13 +315,14 @@ private fun RowScope.button(
     icon: Int,
     color: WidgetColor,
     action: Action?,
+    compact: Boolean = false,
 ) {
     val base = GlanceModifier
         .defaultWeight()
         .background(if (action == null) idle else color)
         // After the background, so the colour is what gets rounded.
         .cornerRadius(20.dp)
-        .padding(horizontal = 4.dp, vertical = 14.dp)
+        .padding(horizontal = if (compact) 2.dp else 4.dp, vertical = 14.dp)
 
     Box(
         modifier = if (action == null) base else base.clickable(action),
@@ -190,11 +336,11 @@ private fun RowScope.button(
             Image(
                 provider = ImageProvider(icon),
                 contentDescription = null, // the label below says it
-                modifier = GlanceModifier.size(32.dp),
+                modifier = GlanceModifier.size(if (compact) 28.dp else 32.dp),
                 colorFilter = ColorFilter.tint(onTint),
             )
             Spacer(GlanceModifier.height(6.dp))
-            Text(label, style = buttonStyle)
+            Text(label, style = if (compact) compactButtonStyle else buttonStyle)
         }
     }
 }

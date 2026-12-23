@@ -119,6 +119,11 @@
       "light": "Hell",
       "dark": "Dunkel"
     },
+    "feedingMethod": {
+      "breastfeeding": "Stillen",
+      "bottle": "Flasche",
+      "solids": "Beikost"
+    },
     "inviteRole": {
       "co_parent": "Co-Elternteil",
       "caregiver": "Betreuungsperson"
@@ -302,6 +307,9 @@
     "moodReminder": "Stimmungs-Erinnerung",
     "checkInAt": "Erinnern um",
     "moodNote": "Zeigt nach dieser Uhrzeit heute eine Check-in-Karte an, wenn noch keine Stimmung erfasst wurde. Nur auf diesem Gerät.",
+    "feeding": "Fütterung",
+    "feedingMethod": "Fütterungsart",
+    "feedingNote": "Ändert die Schnellfütterungs-Buttons im Startbildschirm-Widget. Nur auf diesem Gerät.",
     "thisDevice": "Dieses Gerät",
     "deviceId": "Geräte-ID",
     "show": "Anzeigen",

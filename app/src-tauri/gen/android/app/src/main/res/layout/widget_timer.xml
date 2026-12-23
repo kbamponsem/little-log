@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The home-screen widget's live elapsed clock. A real Chronometer lets the
+  system tick it once a second without waking the app, matching the running
+  notification's clock. Text colour comes from the day/night colour resource.
+-->
+<Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_timer_clock"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFamily="sans-serif-medium"
+    android:fontFeatureSettings="tnum"
+    android:includeFontPadding="false"
+    android:textColor="@color/widget_ink"
+    android:textSize="20sp"
+    android:textStyle="bold" />
